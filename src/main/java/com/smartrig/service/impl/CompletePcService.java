@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.smartrig.dto.CompletePcCreateRequestDTO;
 import com.smartrig.repository.entity.CompletePcEntity;
+import com.smartrig.dto.CompletePcUpdateRequestDTO;
+import java.util.NoSuchElementException;
 
 import java.util.List;
 
@@ -42,5 +44,21 @@ public class CompletePcService implements ICompletePcService {
         CompletePcEntity saved = completePcRepository.save(entity);
 
         return CompletePcResponseDTO.from(saved);
+    }
+
+    @Transactional
+    @Override
+    public CompletePcResponseDTO updatePc(Long pcId, CompletePcUpdateRequestDTO dto) {
+
+        CompletePcEntity entity = completePcRepository.findById(pcId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("수정할 PC가 존재하지 않습니다. ID: " + pcId)
+                );
+
+        entity.update(dto.name(), dto.specs(), dto.price());
+        entity.changeStatus(dto.status());
+
+        // 변경 감지(Dirty Checking)로 트랜잭션이 끝날 때 UPDATE가 자동 실행된다.
+        return CompletePcResponseDTO.from(entity);
     }
 }
