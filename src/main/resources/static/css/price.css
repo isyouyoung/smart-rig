@@ -1,0 +1,95 @@
+/* 시세 관리 화면 전용. cpu.css의 색 변수(.cpu-page)를 그대로 사용한다. */
+
+.cpu-page .price-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.cpu-page .price-filter select,
+.cpu-page .price-filter input[type="text"] {
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.cpu-page .price-filter input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+.cpu-page .price-only {
+    color: var(--sub);
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.cpu-page #priceTable {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+.cpu-page #priceTable th {
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--pcb);
+    color: var(--sub);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.cpu-page #priceTable td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    vertical-align: middle;
+}
+
+.cpu-page #priceTable td:nth-child(2) {
+    font-weight: 600;
+}
+
+.cpu-page .price-input {
+    box-sizing: border-box;
+    width: 140px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.cpu-page .price-save-btn {
+    padding: 6px 16px;
+    border: 1px solid var(--pcb);
+    border-radius: 6px;
+    background: var(--pcb);
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.cpu-page .price-save-btn:hover {
+    box-shadow: inset 0 -3px 0 var(--copper);
+}
+
+.cpu-page .price-save-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.cpu-page .price-filter input:focus-visible,
+.cpu-page .price-filter select:focus-visible,
+.cpu-page .price-input:focus-visible,
+.cpu-page .price-save-btn:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}

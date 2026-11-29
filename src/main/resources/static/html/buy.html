@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>매입</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/cpu.css">
+    <link rel="stylesheet" href="/css/buy.css">
+</head>
+
+<body class="cpu-page">
+
+<main class="cpu-wrap">
+
+    <div class="cpu-header">
+        <button type="button" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 매입</h1>
+    </div>
+
+    <section class="buy-total">
+        <span class="buy-total-label">총 매입 시세</span>
+        <span id="buyTotal" class="buy-total-value">0원</span>
+        <span id="buyNotice" class="buy-notice"></span>
+    </section>
+
+    <div class="buy-grid">
+
+        <section>
+            <h3 class="cpu-label">부품 찾기</h3>
+            <div class="buy-filter">
+                <select id="filterType">
+                    <option value="">전체</option>
+                    <option value="CPU">CPU</option>
+                    <option value="BOARD">메인보드</option>
+                </select>
+                <input type="text" id="filterKeyword" placeholder="이름 검색 (예: i5-7500)">
+            </div>
+            <ul id="modelList" class="buy-list"></ul>
+        </section>
+
+        <section>
+            <h3 class="cpu-label">담은 부품</h3>
+            <ul id="cartList" class="buy-list"></ul>
+            <button type="button" id="btnClearCart" class="buy-clear">모두 비우기</button>
+        </section>
+
+    </div>
+
+</main>
+
+<script src="/js/buy.js"></script>
+
+</body>
+</html>

@@ -153,6 +153,14 @@ $(document).ready(function () {
 
     });
 
+    $("#btnBuy").on("click", function () {
+        location.href = "/html/buy.html";
+    });
+
+    $("#btnPrice").on("click", function () {
+        location.href = "/html/price.html";
+    });
+
     // PC 제작 화면 이동
     $("#btnBuildPc").on("click", function () {
 

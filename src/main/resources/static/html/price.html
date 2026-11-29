@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>시세 관리</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/cpu.css">
+    <link rel="stylesheet" href="/css/price.css">
+</head>
+
+<body class="cpu-page">
+
+<main class="cpu-wrap">
+
+    <div class="cpu-header">
+        <button type="button" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 시세 관리</h1>
+    </div>
+
+    <div class="price-filter">
+        <select id="filterType">
+            <option value="">전체</option>
+            <option value="CPU">CPU</option>
+            <option value="BOARD">메인보드</option>
+        </select>
+        <input type="text" id="filterKeyword" placeholder="부품 이름 검색 (예: i5-7500)">
+        <label class="price-only">
+            <input type="checkbox" id="filterPriced"> 시세 입력한 것만
+        </label>
+    </div>
+
+    <table id="priceTable">
+        <thead>
+        <tr>
+            <th>종류</th>
+            <th>부품</th>
+            <th>시세 (원)</th>
+            <th>관리</th>
+        </tr>
+        </thead>
+        <tbody id="priceList"></tbody>
+    </table>
+
+</main>
+
+<script src="/js/price.js"></script>
+
+</body>
+</html>

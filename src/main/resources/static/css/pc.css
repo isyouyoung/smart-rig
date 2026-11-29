@@ -146,3 +146,30 @@
         grid-template-columns: 1fr 1fr;
     }
 }
+
+/* 폼 제목: 한 줄 전체 사용 */
+.cpu-page #pcFormTitle {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+/* 관리 칸 */
+.cpu-page #pcTable td:nth-child(5) {
+    white-space: nowrap;
+}
+
+.cpu-page .pc-edit-btn {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.cpu-page .pc-edit-btn:hover {
+    border-color: var(--pcb);
+}
