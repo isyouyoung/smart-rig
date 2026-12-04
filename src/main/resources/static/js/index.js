@@ -112,7 +112,18 @@ $(document).ready(function () {
             },
             function (xhr) {
 
-                alert(xhr.responseJSON.message);
+                // 401/403: 로그인 안 됨 또는 만료 -> 서버가 JSON을 안 줘서 responseJSON이 undefined
+                if (xhr.status === 401 || xhr.status === 403) {
+                    alert("로그인이 필요합니다. 로그인해 주세요.");
+                }
+                // 서버가 에러 메시지를 JSON으로 준 경우 (예: 없는 Model ID)
+                else if (xhr.responseJSON && xhr.responseJSON.message) {
+                    alert(xhr.responseJSON.message);
+                }
+                // 그 밖의 실패 (서버 꺼짐 등)
+                else {
+                    alert("조회에 실패했습니다. (" + xhr.status + ")");
+                }
 
                 $("#stockModel").text("");
                 $("#stockQuantity").text("");
