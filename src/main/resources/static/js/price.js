@@ -1,6 +1,22 @@
 let modelList = [];     // 부품 목록
 const priceMap = {};    // modelId -> 시세
 
+// 부품 종류 코드 -> 화면에 보일 이름 (MODEL.item_type 값과 같아야 한다)
+const TYPE_LABEL = {
+    CPU: "CPU",
+    BOARD: "메인보드",
+    RAM: "램",
+    POWER: "파워",
+    CASE: "케이스",
+    SSD: "SSD",
+    HDD: "HDD",
+    VGA: "그래픽카드",
+    KEYBOARD: "키보드",
+    MOUSE: "마우스",
+    SPEAKER: "스피커",
+    MONITOR: "모니터"
+};
+
 $(function () {
     loadAll();
 
@@ -61,7 +77,8 @@ function renderPriceList() {
         const price = priceMap[m.modelId];
         const $row = $("<tr>");
 
-        $row.append($("<td>").text(m.itemType === "CPU" ? "CPU" : "메인보드"));
+        // 맵에 없는 종류면 코드 그대로 보여준다
+        $row.append($("<td>").text(TYPE_LABEL[m.itemType] || m.itemType));
         $row.append($("<td>").text(m.modelName));
 
         const $input = $('<input type="number" class="price-input" min="0" placeholder="미입력">')
