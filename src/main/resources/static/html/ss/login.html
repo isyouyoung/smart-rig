@@ -12,6 +12,10 @@
         // HTML 로딩이 완료되고, 실행됨
         $(document).ready(function () {
 
+            // 화면이 열리면 커서를 비밀번호 칸에 둔다
+            // (아이디는 브라우저 자동완성으로 채워지니까 비밀번호 + Enter만으로 로그인)
+            $("#password").focus();
+
             // 회원가입
             $("#btnUserReg").on("click", function () { // 버튼 클릭했을때, 발생되는 이벤트 생성함(onclick 이벤트와 동일함)
                 location.href = "/html/ss/userRegForm.html";

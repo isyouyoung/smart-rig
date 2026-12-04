@@ -119,6 +119,10 @@ $(document).ready(function () {
                 // 401/403: 로그인 안 됨 또는 만료 -> 서버가 JSON을 안 줘서 responseJSON이 undefined
                 if (xhr.status === 401 || xhr.status === 403) {
                     alert("로그인이 필요합니다. 로그인해 주세요.");
+
+                    // alert는 확인을 누를 때까지 다음 줄로 안 넘어간다 -> 확인 누르면 로그인 창으로 이동
+                    location.href = "/html/ss/login.html";
+                    return;
                 }
                 // 서버가 에러 메시지를 JSON으로 준 경우 (예: 없는 Model ID)
                 else if (xhr.responseJSON && xhr.responseJSON.message) {

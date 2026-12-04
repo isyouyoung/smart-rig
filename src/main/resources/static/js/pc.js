@@ -98,6 +98,8 @@ function savePc() {
         error: function (xhr) {
             if (xhr.status === 401 || xhr.status === 403) {
                 alert("로그인이 필요합니다. 로그인해 주세요.");
+                // 확인(또는 Enter)을 누르면 로그인 창으로 이동
+                location.href = "/html/ss/login.html";
             } else if (xhr.responseJSON && xhr.responseJSON.message) {
                 alert(xhr.responseJSON.message);
             } else {
@@ -119,6 +121,12 @@ function loadPcList() {
             renderPcList(pcList);
         },
         error: function (xhr) {
+            if (xhr.status === 401 || xhr.status === 403) {
+                alert("로그인이 필요합니다. 로그인해 주세요.");
+                // 확인(또는 Enter)을 누르면 로그인 창으로 이동
+                location.href = "/html/ss/login.html";
+                return;
+            }
             alert("PC 목록을 불러오지 못했습니다. (" + xhr.status + ")");
         }
     });

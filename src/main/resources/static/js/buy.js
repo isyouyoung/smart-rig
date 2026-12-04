@@ -143,6 +143,8 @@ function calcTotal() {
 function handleError(xhr) {
     if (xhr.status === 401 || xhr.status === 403) {
         alert("로그인이 필요합니다. 로그인해 주세요.");
+        // 확인(또는 Enter)을 누르면 로그인 창으로 이동
+        location.href = "/html/ss/login.html";
     } else {
         alert("요청에 실패했습니다. (" + xhr.status + ")");
     }

@@ -20,6 +20,12 @@ $(document).ready(function () {
                 renderCpuList(list); // 렌더링 전담 함수 호출
             },
             function (xhr) {
+                if (xhr.status === 401 || xhr.status === 403) {
+                    alert("로그인이 필요합니다. 로그인해 주세요.");
+                    // 확인(또는 Enter)을 누르면 로그인 창으로 이동
+                    location.href = "/html/ss/login.html";
+                    return;
+                }
                 console.log("조회 에러:", xhr);
                 $("#cpuList").html("<div class='cpu-item'>목록을 불러오는 중 오류가 발생했습니다.</div>");
             }
@@ -150,6 +156,8 @@ $(document).ready(function () {
             error: function (xhr) {
                 if (xhr.status === 401 || xhr.status === 403) {
                     alert("로그인이 필요합니다. 로그인해 주세요.");
+                    // 확인(또는 Enter)을 누르면 로그인 창으로 이동
+                    location.href = "/html/ss/login.html";
                 } else if (xhr.responseJSON && xhr.responseJSON.message) {
                     alert(xhr.responseJSON.message);
                 } else {
