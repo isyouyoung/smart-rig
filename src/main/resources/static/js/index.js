@@ -192,6 +192,11 @@ $(document).ready(function () {
         location.href = "/html/board.html";
     });
 
+    // 램 화면 이동
+    $("#btnRam").on("click", function () {
+        location.href = "/html/ram.html";
+    });
+
 });
 
 // ===== 대시보드: 최근 입출고 =====

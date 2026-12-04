@@ -133,6 +133,28 @@ public class ModelService implements IModelService {
                 .toList();
     }
 
+    // 램: 세대(DDR2/DDR3/DDR4)별 목록 + 재고
+    // MODEL.generation에 DDR 종류를 넣어뒀으니 CPU 세대 조회와 같은 Repository 메서드를 쓴다.
+    // 응답 DTO도 CPU/메인보드와 같은 것을 재사용한다 (원칙 2: 필드가 달라져야 할 때 분리)
+    @Override
+    public List<CpuStockResponseDTO> getRamListWithStockByGeneration(String generation) {
+
+        List<ModelEntity> ramList =
+                modelRepository.findByItemTypeAndGeneration("RAM", generation);
+
+        return ramList.stream()
+                .map(model -> {
+
+                    StockEntity stock =
+                            stockRepository.findByModelId(model.getModelId())
+                                    .orElse(null);
+
+                    return CpuStockMapper.toDTO(model, stock);
+
+                })
+                .toList();
+    }
+
     // modelName으로 특정 Model을 조회하는 기능을 구현하는 메서드이다.
     // 실제 DB 조회는 Repository의 findByModelName()을 통해 수행한다.
     @Override

@@ -37,4 +37,7 @@ public interface IModelService {
     );
 
     List<CpuStockResponseDTO> getBoardListWithStockBySocket(String socket);
+
+    // 램: 세대(DDR2/DDR3/DDR4)별 목록 + 재고
+    List<CpuStockResponseDTO> getRamListWithStockByGeneration(String generation);
 }

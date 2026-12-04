@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>램</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <!-- 메인보드 화면과 똑같은 모양이라 board.css를 그대로 쓴다 -->
+    <link rel="stylesheet" href="/css/board.css">
+
+</head>
+
+<body class="board-page">
+
+<main class="board-wrap">
+
+    <div class="board-header">
+        <button type="button" class="board-back" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 램 재고</h1>
+    </div>
+
+    <h3 class="board-label">세대 선택</h3>
+
+    <!-- data-generation 값은 MODEL.generation 값과 같아야 한다 -->
+    <!-- 왼쪽부터 오래된 순서: 고철 → DDR3 → DDR4 → DDR5. 처음 열면 가장 많이 쓰는 DDR4가 선택됨 -->
+    <!-- 인텔 12~14세대는 보드에 따라 DDR4 또는 DDR5 -->
+    <div id="generationMenu" class="socket-menu">
+        <!-- 고철: 브랜드/용량 구분 없이 DDR2, DDR3 2GB를 한 줄씩 (MODEL.generation = '고철') -->
+        <button type="button" class="socket-btn" data-generation="고철">
+            <span class="socket-name">고철</span>
+            <span class="socket-gen">DDR2, DDR3 2GB</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="DDR3">
+            <span class="socket-name">DDR3</span>
+            <span class="socket-gen">인텔 2~4세대</span>
+        </button>
+        <button type="button" class="socket-btn active" data-generation="DDR4">
+            <span class="socket-name">DDR4</span>
+            <span class="socket-gen">인텔 6~14세대</span>
+        </button>
+        <!-- DDR5: 아직 데이터 없음. 나중에 MODEL에 generation = 'DDR5'로 넣으면 바로 나온다 -->
+        <button type="button" class="socket-btn" data-generation="DDR5">
+            <span class="socket-name">DDR5</span>
+            <span class="socket-gen">인텔 12세대~</span>
+        </button>
+    </div>
+
+    <h2 id="ramTitle" class="board-title">램 목록</h2>
+    <div id="ramList"></div>
+
+</main>
+
+<script src="/js/ram.js"></script>
+
+</body>
+</html>
