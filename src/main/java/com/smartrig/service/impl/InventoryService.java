@@ -1,5 +1,6 @@
 package com.smartrig.service.impl;
 
+import com.smartrig.dto.InventoryHistoryResponseDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
 import com.smartrig.exception.ModelNotFoundException;
@@ -7,11 +8,16 @@ import com.smartrig.repository.InventoryHistoryRepository;
 import com.smartrig.repository.ModelRepository;
 import com.smartrig.repository.StockRepository;
 import com.smartrig.repository.entity.InventoryHistoryEntity;
+import com.smartrig.repository.entity.ModelEntity;
 import com.smartrig.repository.entity.StockEntity;
 import com.smartrig.service.IInventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -59,5 +65,33 @@ public class InventoryService implements IInventoryService {
                 dto.quantity(),
                 stock.getQuantity()
         );
+    }
+
+    // 최근 입출고 기록 10건 + 부품 이름
+    // 조회만 하므로 readOnly (변경 감지를 안 해서 조금 가볍다)
+    @Transactional(readOnly = true)
+    @Override
+    public List<InventoryHistoryResponseDTO> getRecentHistory() {
+
+        // 1. 최근 기록 10건 (history_id가 클수록 최근에 넣은 기록)
+        List<InventoryHistoryEntity> histories =
+                inventoryHistoryRepository.findTop10ByOrderByHistoryIdDesc();
+
+        // 2. 기록에 나온 부품 번호만 모아서 이름을 "한 번에" 조회한다.
+        //    기록마다 findById를 부르면 쿼리가 최대 10번 나가는데 (N+1 문제),
+        //    findAllById는 WHERE model_id IN (...) 쿼리 1번으로 끝난다.
+        List<Long> modelIds = histories.stream()
+                .map(InventoryHistoryEntity::getModelId)
+                .distinct()
+                .toList();
+
+        Map<Long, String> nameById = modelRepository.findAllById(modelIds).stream()
+                .collect(Collectors.toMap(ModelEntity::getModelId, ModelEntity::getModelName));
+
+        // 3. 기록 + 이름 -> DTO (혹시 MODEL에서 지워진 부품이면 안내 문구)
+        return histories.stream()
+                .map(h -> InventoryHistoryResponseDTO.of(
+                        h, nameById.getOrDefault(h.getModelId(), "(삭제된 부품)")))
+                .toList();
     }
 }

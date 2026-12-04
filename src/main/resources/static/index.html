@@ -53,9 +53,12 @@
                 <span class="dash-label">추천 조립 사양</span>
                 <span class="dash-value">준비중</span>
             </div>
-            <div class="dash-card">
+            <!-- 최근 입출고: 목록이라 한 줄을 통째로 쓴다 (dash-card-wide) -->
+            <div class="dash-card dash-card-wide">
                 <span class="dash-label">최근 입출고</span>
-                <span class="dash-value">준비중</span>
+                <ul id="recentHistory" class="recent-list">
+                    <li class="recent-empty">불러오는 중...</li>
+                </ul>
             </div>
         </div>
     </section>

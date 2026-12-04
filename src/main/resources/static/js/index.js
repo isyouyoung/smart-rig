@@ -39,6 +39,10 @@ $(document).ready(function () {
     }, 1000);
 
 
+    // 대시보드 최근 입출고 불러오기 (페이지 열리자마자 1번)
+    loadRecentHistory();
+
+
     // 재고 조회 버튼
     $("#btnSearchStock").on("click", function () {
 
@@ -185,3 +189,76 @@ $(document).ready(function () {
     });
 
 });
+
+// ===== 대시보드: 최근 입출고 =====
+
+// 서버에서 최근 기록 10건을 받아 목록을 그린다
+function loadRecentHistory() {
+
+    const $ul = $("#recentHistory");
+
+    $.ajax({
+        url: "/inventory/v1/recent",
+        type: "GET",
+        dataType: "JSON"
+    }).then(
+        function (list) {
+
+            $ul.empty();
+
+            if (list.length === 0) {
+                $ul.append('<li class="recent-empty">아직 입출고 기록이 없습니다.</li>');
+                return;
+            }
+
+            list.forEach(function (h) {
+
+                const isIn = h.changeType === "IN";
+
+                const $li = $("<li>");
+
+                // 입고/출고 표시 (색은 CSS에서 recent-in / recent-out 으로 구분)
+                $li.append(
+                    $('<span class="recent-type">')
+                        .addClass(isIn ? "recent-in" : "recent-out")
+                        .text(isIn ? "입고" : "출고")
+                );
+
+                // 부품 이름은 .text()로 넣는다 (이름에 < > 같은 문자가 있어도 안전)
+                $li.append($('<span class="recent-name">').text(h.modelName));
+
+                $li.append(
+                    $('<span class="recent-qty">').text((isIn ? "+" : "-") + h.quantity)
+                );
+
+                $li.append($('<span class="recent-time">').text(formatDateTime(h.regDt)));
+
+                $ul.append($li);
+            });
+        },
+        function (xhr) {
+
+            // 페이지가 열리자마자 alert가 뜨면 귀찮으니까 카드 안에 글자로만 안내한다
+            $ul.empty();
+
+            if (xhr.status === 401 || xhr.status === 403) {
+                $ul.append('<li class="recent-empty">로그인하면 볼 수 있어요.</li>');
+            } else {
+                $ul.append('<li class="recent-empty">불러오지 못했습니다. (' + xhr.status + ')</li>');
+            }
+        }
+    );
+}
+
+// "2026-11-29T22:13:52" -> "11/29 22:13"
+function formatDateTime(text) {
+
+    if (!text) {
+        return "";
+    }
+
+    const date = text.substring(5, 10).replace("-", "/");  // 11-29 -> 11/29
+    const time = text.substring(11, 16);                    // 22:13
+
+    return date + " " + time;
+}

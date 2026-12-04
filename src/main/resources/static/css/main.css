@@ -162,6 +162,79 @@
     font-weight: 600;
 }
 
+/* 최근 입출고: 목록 카드는 한 줄 전체를 쓴다 */
+.main-page .dash-card-wide {
+    grid-column: 1 / -1;
+}
+
+.main-page .recent-list {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* 한 줄: [입고] 부품이름 ......... +1  11/29 22:13 */
+.main-page .recent-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+}
+
+.main-page .recent-list li:last-child {
+    border-bottom: none;
+}
+
+.main-page .recent-type {
+    flex: none;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.main-page .recent-in {
+    background: #e3efe8;
+    color: var(--pcb);
+}
+
+.main-page .recent-out {
+    background: #f6e8da;
+    color: var(--copper);
+}
+
+/* 이름이 길면 ... 으로 자른다 */
+.main-page .recent-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.main-page .recent-qty {
+    flex: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.main-page .recent-time {
+    flex: none;
+    width: 82px;
+    color: var(--sub);
+    font-size: 0.85rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 기록 없음 / 로그인 안내 */
+.main-page .recent-list li.recent-empty {
+    display: block;
+    color: var(--sub);
+}
+
 /* 부품 목록 */
 .main-page .part-grid {
     display: grid;
