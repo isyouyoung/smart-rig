@@ -12,6 +12,7 @@ $(document).ready(function () {
         const roles = (res && res.data && res.data.roles) ? res.data.roles.split(",") : [];
         if (roles.indexOf("ROLE_ADMIN") !== -1) {
             $(".admin-only").prop("disabled", false).removeClass("locked").removeAttr("title");
+            loadAllParts();   // 재고 빠른 조회용 부품 목록 (관리자만 받을 수 있다)
             return;
         }
         showGuestMode();
@@ -74,112 +75,9 @@ $(document).ready(function () {
     loadRecentHistory();
 
 
-    // 재고 조회 버튼
-    $("#btnSearchStock").on("click", function () {
-
-        console.log("조회 버튼 클릭");
-
-        let modelId = $("#modelId").val();
-
-
-        // Model ID 입력 여부 확인 (빈칸 시 안내 메시지 출력)
-        if (modelId === "") {
-
-            alert("Model ID를 입력하세요.");
-
-            $("#modelId").focus();
-
-            return;
-        }
-
-        console.log("입력한 Model ID : " + modelId);
-
-
-        $.ajax({
-
-            url: "/stock/v1/getStockByModelId",
-            type: "GET",
-            data: {
-                modelId: modelId
-            },
-            dataType: "JSON"
-
-        }).then(
-            function (json) {
-
-                console.log(json);
-
-                $("#stockQuantity").text(
-                    "수량 : " + json.quantity
-                );
-
-                $.ajax({
-
-                    url: "/model/v1/getModelById",
-                    type: "GET",
-                    data: {
-                        modelId: json.modelId
-                    },
-                    dataType: "JSON"
-
-                }).then(
-                    function (model) {
-
-                        console.log(model);
-
-                        $("#stockModel").text(
-                            "Model : " + model.modelName
-                        );
-
-                    },
-
-                    function (xhr) {
-
-                        console.log(xhr);
-
-                        $("#stockModel").text(
-                            "Model : (모델명 조회 실패)"
-                        );
-
-                    }
-                );
-
-            },
-            function (xhr) {
-
-                // 401/403: 로그인 안 됨 또는 만료 -> 서버가 JSON을 안 줘서 responseJSON이 undefined
-                if (xhr.status === 401 || xhr.status === 403) {
-                    alert("로그인이 필요합니다. 로그인해 주세요.");
-
-                    // alert는 확인을 누를 때까지 다음 줄로 안 넘어간다 -> 확인 누르면 로그인 창으로 이동
-                    location.href = "/html/ss/login.html";
-                    return;
-                }
-                // 서버가 에러 메시지를 JSON으로 준 경우 (예: 없는 Model ID)
-                else if (xhr.responseJSON && xhr.responseJSON.message) {
-                    alert(xhr.responseJSON.message);
-                }
-                // 그 밖의 실패 (서버 꺼짐 등)
-                else {
-                    alert("조회에 실패했습니다. (" + xhr.status + ")");
-                }
-
-                $("#stockModel").text("");
-                $("#stockQuantity").text("");
-
-            });
-
-    });
-
-    // Enter 키를 누르면 조회 버튼 클릭
-    $("#modelId").on("keydown", function (event) {
-
-        if (event.key === "Enter") {
-
-            $("#btnSearchStock").click();
-
-        }
-
+    // 재고 빠른 조회: 입력할 때마다 바로 검색 (버튼, Enter 필요 없음)
+    $("#stockSearch").on("input", function () {
+        renderStockSearch($(this).val());
     });
 
     // 메인 화면 이동
@@ -453,6 +351,100 @@ function makeDeleteButton(historyIds, question) {
                 }
             );
         });
+}
+
+// ===== 재고 빠른 조회 =====
+
+// 부품 종류 -> 화면에 보일 이름
+const PART_TYPE_LABEL = {
+    CPU: "CPU", BOARD: "메인보드", RAM: "램", SSD: "SSD", HDD: "HDD",
+    VGA: "그래픽", POWER: "파워", CASE: "케이스", MONITOR: "모니터",
+    KEYBOARD: "키보드", MOUSE: "마우스", SPEAKER: "스피커"
+};
+
+// 결과는 최대 이만큼만 그린다 (너무 많으면 화면이 길어지니까)
+const STOCK_SEARCH_LIMIT = 30;
+
+// 모든 부품 + 재고 (처음 한 번만 서버에서 받아두고, 검색은 브라우저에서 바로 한다)
+let allParts = [];
+
+// 판매 PC 등록에서 쓰는 API를 그대로 재사용한다 (부품 전체 + 재고, 관리자만)
+function loadAllParts() {
+
+    $("#stockSearchInfo").text("부품 목록 불러오는 중...");
+
+    $.ajax({
+        url: "/api/v1/pcs/part-options",
+        type: "GET",
+        dataType: "JSON"
+    }).then(
+        function (list) {
+            allParts = list.map(function (p) {
+                return {
+                    type: p.itemType,
+                    name: p.modelName,
+                    stock: p.stock || 0,
+                    // 검색할 글자: 종류 + 제조사 + 시리즈 + 이름 (소문자, 공백 제거 안 함)
+                    key: [PART_TYPE_LABEL[p.itemType] || p.itemType, p.itemType,
+                          p.manufacturer, p.series, p.modelName]
+                        .filter(Boolean).join(" ").toLowerCase()
+                };
+            });
+            $("#stockSearchInfo").text("부품 " + allParts.length + "개 · 이름 일부만 입력해도 돼요");
+
+            // 불러오는 동안 이미 입력했으면 바로 검색
+            renderStockSearch($("#stockSearch").val());
+        },
+        function (xhr) {
+            $("#stockSearchInfo").text("부품 목록을 불러오지 못했습니다. (" + xhr.status + ")");
+        }
+    );
+}
+
+// 검색어를 띄어쓰기로 나눠서, 모든 단어가 들어 있는 부품만 보여준다
+// 예: "ddr4 8" -> "ddr4"도 있고 "8"도 있는 부품
+function renderStockSearch(text) {
+
+    const $ul = $("#stockResult").empty();
+    const words = (text || "").toLowerCase().split(/\s+/).filter(Boolean);
+
+    if (words.length === 0) {
+        return;
+    }
+
+    const matched = allParts.filter(function (p) {
+        return words.every(function (w) { return p.key.indexOf(w) !== -1; });
+    });
+
+    // 재고 있는 것 먼저, 그다음 이름순
+    matched.sort(function (a, b) {
+        if ((a.stock > 0) !== (b.stock > 0)) {
+            return a.stock > 0 ? -1 : 1;
+        }
+        return a.name.localeCompare(b.name, "ko");
+    });
+
+    if (matched.length === 0) {
+        $ul.append('<li class="lookup-empty">찾는 부품이 없어요.</li>');
+        return;
+    }
+
+    matched.slice(0, STOCK_SEARCH_LIMIT).forEach(function (p) {
+        $ul.append(
+            $("<li>")
+                .toggleClass("lookup-zero", p.stock === 0)
+                .append($('<span class="lookup-type">').text(PART_TYPE_LABEL[p.type] || p.type))
+                .append($('<span class="lookup-name">').text(p.name))
+                .append($('<span class="lookup-stock">').text("재고 " + p.stock + "개"))
+        );
+    });
+
+    if (matched.length > STOCK_SEARCH_LIMIT) {
+        $ul.append(
+            $('<li class="lookup-empty">')
+                .text("외 " + (matched.length - STOCK_SEARCH_LIMIT) + "개 더 있어요. 검색어를 더 넣어보세요.")
+        );
+    }
 }
 
 // "2026-11-29T22:13:52" -> "11/29 22:13"

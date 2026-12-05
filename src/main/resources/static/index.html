@@ -34,16 +34,16 @@
         <button id="btnPrice" type="button" class="admin-only locked" disabled>시세 관리</button>
     </nav>
 
-    <!-- 테스트용 재고 조회 -->
+    <!-- 재고 빠른 조회: 부품 이름으로 검색 (관리자만) -->
     <section class="lookup">
         <h2>재고 빠른 조회</h2>
         <div class="lookup-row">
-            <label for="modelId">Model ID</label>
-            <input type="number" id="modelId" class="admin-only locked" disabled>
-            <button id="btnSearchStock" type="button" class="admin-only locked" disabled>조회</button>
+            <label for="stockSearch">부품 검색</label>
+            <input type="search" id="stockSearch" class="admin-only locked" disabled
+                   placeholder="예: 1840 / ddr4 8 / 500 / h81" autocomplete="off">
         </div>
-        <p id="stockModel"></p>
-        <p id="stockQuantity"></p>
+        <p id="stockSearchInfo" class="lookup-info"></p>
+        <ul id="stockResult" class="lookup-result"></ul>
     </section>
 
     <section>
