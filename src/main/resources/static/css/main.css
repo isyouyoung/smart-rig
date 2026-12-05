@@ -385,12 +385,46 @@
 
 /* 부품 목록 */
 /* ===== 대시보드 + 부품 목록 나란히 ===== */
-/* 부품 목록은 버튼 2칸만 들어가는 고정 폭(320px), 남는 폭은 전부 대시보드. 위쪽 끝을 맞춘다 */
+/* 부품 목록은 버튼 2칸만 들어가는 고정 폭(320px), 남는 폭은 전부 대시보드 */
+/* 양쪽 높이를 똑같이: 더 긴 쪽에 맞춰 짧은 쪽이 늘어난다 (stretch) */
 .main-page .main-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
     gap: 28px;
-    align-items: start;
+    align-items: stretch;
+}
+
+/* 각 칸 = [제목] + [내용]. 내용이 남은 높이를 전부 차지한다 */
+.main-page .split-dash,
+.main-page .split-parts {
+    display: flex;
+    flex-direction: column;
+}
+
+.main-page .split-dash .dash-grid,
+.main-page .split-parts .part-grid {
+    flex: 1;
+}
+
+/* 대시보드 카드도 칸 높이만큼 늘어나게 */
+.main-page .split-dash .dash-grid {
+    grid-template-rows: 1fr;
+}
+
+/* 부품을 펼치면 카드 높이가 고정되고(height-locked), 목록만 그 안에서 스크롤된다 */
+.main-page .split-dash .dash-card {
+    min-height: 0;
+}
+
+.main-page .split-dash .recent-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* 부품 버튼 6줄이 높이를 똑같이 나눠 갖는다 */
+.main-page .split-parts .part-grid {
+    grid-template-rows: repeat(6, 1fr);
 }
 
 /* 화면이 좁으면(태블릿·폰) 위아래로. 이때는 부품 목록이 먼저 나온다 */
@@ -402,6 +436,11 @@
 
     .main-page .split-parts {
         order: -1;
+    }
+
+    /* 위아래로 쌓일 때는 높이 맞출 필요 없음 */
+    .main-page .split-parts .part-grid {
+        grid-template-rows: none;
     }
 }
 

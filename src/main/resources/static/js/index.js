@@ -185,6 +185,7 @@ function loadRecentHistory() {
         function (list) {
 
             $ul.empty();
+            unlockDashHeight($ul.closest(".dash-card"));   // 다시 그릴 땐 펼친 것도 없으니 고정 풀기
 
             if (list.length === 0) {
                 $ul.append('<li class="recent-empty">아직 입출고 기록이 없습니다.</li>');
@@ -294,9 +295,28 @@ function makePcLine(item) {
 
     $row.on("click", function () {
         const open = $row.attr("aria-expanded") === "true";
+        const $card = $row.closest(".dash-card");
+
+        // 펼치기 직전: 대시보드 카드 높이를 지금 높이 그대로 고정한다
+        // -> 카드가 길어지지 않고 목록 안에서 스크롤된다 (오른쪽 부품 버튼도 안 늘어남)
+        if (!open && !$card.hasClass("height-locked")) {
+            $card.css("height", $card.height() + "px").addClass("height-locked");
+        }
+
         $row.attr("aria-expanded", open ? "false" : "true");
         $row.find(".recent-count").text((open ? "▸" : "▾") + " 부품 " + item.parts.length + "개");
-        $parts.slideToggle(150);
+
+        $parts.slideToggle(150, function () {
+            if (!open) {
+                // 펼친 부품 목록이 안 보이면 거기까지 목록을 스크롤
+                this.scrollIntoView({ block: "nearest", behavior: "smooth" });
+                return;
+            }
+            // 전부 접혔으면 고정 풀기 (원래대로 양쪽 높이 맞추기)
+            if ($card.find('.recent-toggle[aria-expanded="true"]').length === 0) {
+                unlockDashHeight($card);
+            }
+        });
     });
 
     const ids = item.parts.map(function (p) { return p.historyId; });
@@ -311,6 +331,11 @@ function makePcLine(item) {
             )
         )
         .append($parts);
+}
+
+// 대시보드 카드 높이 고정 풀기
+function unlockDashHeight($card) {
+    $card.css("height", "").removeClass("height-locked");
 }
 
 // 줄 오른쪽 ✕ 버튼: 입출고 기록 삭제
