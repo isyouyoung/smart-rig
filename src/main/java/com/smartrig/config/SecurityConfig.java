@@ -137,13 +137,18 @@ public class SecurityConfig {
 //                        .requestMatchers("/model/v1/**")
 //                        .permitAll()
 
+                        // 매입가 계산 화면(손님용): 부품 이름 목록과 "합계"만 공개
+                        // (부품별 시세 목록 GET /api/v1/market-prices 는 공개하지 않는다!)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/market-prices/models").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/market-prices/total").permitAll()
                         // 판매 PC 목록: 손님(로그인 안 한 사람)도 볼 수 있게 "조회(GET)"만 공개
                         .requestMatchers(HttpMethod.GET, "/api/v1/pcs").permitAll()
                         // 판매 PC 등록(POST) / 수정(PUT) / 삭제(DELETE): 관리자만
                         // hasRole("ADMIN")은 권한 "ROLE_ADMIN"이 있는지 검사한다
                         .requestMatchers("/api/v1/pcs", "/api/v1/pcs/**").hasRole("ADMIN")
-                        // 그 외 모든 요청은 인증 필요
-                        .anyRequest().authenticated()
+                        // 그 외 모든 요청은 관리자만 (재고, 시세 관리, 부품 목록 등)
+                        // 로그인만 한 일반 사용자(ROLE_USER)도 여기는 403으로 막힌다
+                        .anyRequest().hasRole("ADMIN")
                 )
 
                 /* ============================

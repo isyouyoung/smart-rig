@@ -1,5 +1,36 @@
 $(document).ready(function () {
 
+    // ===== 관리자 확인 =====
+    // 관리자 전용 버튼은 HTML에서 처음부터 잠겨 있고(disabled), 관리자인 게 확인되면 여기서 풀어준다.
+    // (반대로 하면 확인하는 동안 잠깐 눌릴 수 있어서 "기본 잠금"으로 했다)
+    // ※ 화면 잠금은 실수 방지용이고, 진짜로 막는 건 서버(SecurityConfig)다.
+    $.ajax({
+        url: "/login/v1/loginInfo",
+        type: "POST",
+        dataType: "JSON"
+    }).done(function (res) {
+        const roles = (res && res.data && res.data.roles) ? res.data.roles.split(",") : [];
+        if (roles.indexOf("ROLE_ADMIN") !== -1) {
+            $(".admin-only").prop("disabled", false).removeClass("locked").removeAttr("title");
+            return;
+        }
+        showGuestMode();
+    }).fail(function () {
+        // 로그인 안 했거나 토큰 만료 -> 손님 화면
+        showGuestMode();
+    });
+
+    // 손님 화면: 잠긴 버튼에 안내 문구, 관리자 로그인 버튼 보이기, 토큰 시간 숨기기
+    function showGuestMode() {
+        $(".admin-only").attr("title", "관리자 전용입니다");
+        $("#btnAdminLogin").show();
+        $("#tokenTime").hide();
+    }
+
+    $("#btnAdminLogin").on("click", function () {
+        location.href = "/html/ss/login.html";
+    });
+
     // 로그인 남은 시간 표시 (임시로 5분만 카운트하는 하드코딩임)
     let remainTime = 300;
 
@@ -154,7 +185,8 @@ $(document).ready(function () {
     // 메인 화면 이동
     $("#btnHome").on("click", function () {
 
-        location.href = "/html/index.html";
+        // 예전 페이지(/html/index.html)가 아니라 지금 메인으로
+        location.href = "/index.html";
 
     });
 
@@ -178,13 +210,6 @@ $(document).ready(function () {
 
     $("#btnPrice").on("click", function () {
         location.href = "/html/price.html";
-    });
-
-    // PC 제작 화면 이동
-    $("#btnBuildPc").on("click", function () {
-
-        location.href = "/html/build.html";
-
     });
 
     // 메인보드 화면 이동

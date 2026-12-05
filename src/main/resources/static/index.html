@@ -20,14 +20,17 @@
     <header class="main-header">
         <h1>SmartRig Inventory</h1>
         <p id="tokenTime" class="token-time"></p>
+        <!-- 관리자로 로그인 안 했을 때만 보이는 로그인 버튼 (index.js가 처리) -->
+        <button id="btnAdminLogin" type="button" class="admin-login-btn" style="display:none">관리자 로그인</button>
     </header>
 
     <nav class="main-nav">
+        <!-- 손님도 쓸 수 있는 버튼 -->
         <button id="btnHome" type="button">메인 화면</button>
-        <button id="btnBuy" type="button">매입</button>
-        <button id="btnSalePc" type="button">판매</button>
-        <button id="btnBuildPc" type="button">PC 제작</button>
-        <button id="btnPrice" type="button">시세 관리</button>
+        <button id="btnBuy" type="button">매입가 계산</button>
+        <button id="btnSalePc" type="button">판매 목록</button>
+        <!-- 관리자 전용: 처음엔 잠긴 상태(disabled + locked), 관리자 확인되면 index.js가 풀어준다 -->
+        <button id="btnPrice" type="button" class="admin-only locked" disabled>시세 관리</button>
     </nav>
 
     <!-- 테스트용 재고 조회 -->
@@ -35,8 +38,8 @@
         <h2>재고 빠른 조회</h2>
         <div class="lookup-row">
             <label for="modelId">Model ID</label>
-            <input type="number" id="modelId">
-            <button id="btnSearchStock" type="button">조회</button>
+            <input type="number" id="modelId" class="admin-only locked" disabled>
+            <button id="btnSearchStock" type="button" class="admin-only locked" disabled>조회</button>
         </div>
         <p id="stockModel"></p>
         <p id="stockQuantity"></p>
@@ -66,18 +69,18 @@
     <section>
         <h2>부품 목록</h2>
         <div class="part-grid">
-            <button id="btnCpu" type="button" class="part-btn">CPU</button>
-            <button id="btnMainBoard" type="button" class="part-btn">MainBoard</button>
-            <button id="btnRam" type="button" class="part-btn">RAM</button>
-            <button id="btnSsd" type="button" class="part-btn">SSD</button>
-            <button id="btnHdd" type="button" class="part-btn">HDD</button>
-            <button id="btnVga" type="button" class="part-btn">VGA</button>
-            <button id="btnPower" type="button" class="part-btn">Power</button>
-            <button id="btnCase" type="button" class="part-btn">Case</button>
-            <button id="btnMonitor" type="button" class="part-btn">Monitor</button>
-            <button id="btnKeyboard" type="button" class="part-btn">Keyboard</button>
-            <button id="btnMouse" type="button" class="part-btn">Mouse</button>
-            <button id="btnSpeaker" type="button" class="part-btn">Speaker</button>
+            <button id="btnCpu" type="button" class="part-btn admin-only locked" disabled>CPU</button>
+            <button id="btnMainBoard" type="button" class="part-btn admin-only locked" disabled>MainBoard</button>
+            <button id="btnRam" type="button" class="part-btn admin-only locked" disabled>RAM</button>
+            <button id="btnSsd" type="button" class="part-btn admin-only locked" disabled>SSD</button>
+            <button id="btnHdd" type="button" class="part-btn admin-only locked" disabled>HDD</button>
+            <button id="btnVga" type="button" class="part-btn admin-only locked" disabled>VGA</button>
+            <button id="btnPower" type="button" class="part-btn admin-only locked" disabled>Power</button>
+            <button id="btnCase" type="button" class="part-btn admin-only locked" disabled>Case</button>
+            <button id="btnMonitor" type="button" class="part-btn admin-only locked" disabled>Monitor</button>
+            <button id="btnKeyboard" type="button" class="part-btn admin-only locked" disabled>Keyboard</button>
+            <button id="btnMouse" type="button" class="part-btn admin-only locked" disabled>Mouse</button>
+            <button id="btnSpeaker" type="button" class="part-btn admin-only locked" disabled>Speaker</button>
         </div>
     </section>
 
