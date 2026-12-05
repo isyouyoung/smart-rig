@@ -51,10 +51,11 @@ public class MarketPriceService implements IMarketPriceService {
             throw new NoSuchElementException("존재하지 않는 부품입니다. ID: " + modelId);
         }
 
+        // 있으면 꺼내고, 없으면 새로 만들어 저장 (가격은 아래에서 넣음 -> 변경 감지로 반영)
         MarketPriceEntity entity = marketPriceRepository.findByModelId(modelId)
-                .orElseGet(() -> marketPriceRepository.save(new MarketPriceEntity(modelId, dto.price())));
+                .orElseGet(() -> marketPriceRepository.save(new MarketPriceEntity(modelId)));
 
-        entity.changePrice(dto.price());
+        entity.changePrices(dto.price(), dto.sellPrice());
         return MarketPriceResponseDTO.from(entity);
     }
 
@@ -66,8 +67,12 @@ public class MarketPriceService implements IMarketPriceService {
             quantityByModel.merge(item.modelId(), item.quantity(), Integer::sum);
         }
 
+        // 매입 시세만 쓴다 (판매 시세는 여기서 절대 안 씀)
+        // toMap은 값이 null이면 에러가 나므로, 매입가가 비어 있는 줄은 빼고 만든다
+        // -> 빠진 부품은 아래에서 "시세 없음(unpriced)"으로 센다
         Map<Long, Integer> priceByModel = marketPriceRepository
                 .findByModelIdIn(quantityByModel.keySet()).stream()
+                .filter(p -> p.getPrice() != null)
                 .collect(Collectors.toMap(MarketPriceEntity::getModelId, MarketPriceEntity::getPrice));
 
         long total = 0;

@@ -57,7 +57,7 @@
 
 .cpu-page .price-input {
     box-sizing: border-box;
-    width: 140px;
+    width: 120px;
     padding: 6px 10px;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -92,4 +92,21 @@
 .cpu-page .price-save-btn:focus-visible {
     outline: 2px solid var(--copper);
     outline-offset: 2px;
+}
+
+/* 차익: 판매 - 매입 */
+.cpu-page .price-margin {
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cpu-page .price-margin.margin-plus {
+    color: var(--pcb);
+    font-weight: 600;
+}
+
+.cpu-page .price-margin.margin-minus {
+    color: #c0392b;
+    font-weight: 600;
 }
