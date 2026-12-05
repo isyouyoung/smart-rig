@@ -1,0 +1,170 @@
+/* 매입부품 등록 화면 전용. buy.css 레이아웃 위에 필요한 것만 더한다. */
+
+/* 임시저장 불러옴 안내 */
+.cpu-page .stockin-draft {
+    margin: 16px 0 0;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--copper);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--sub);
+    font-size: 0.9rem;
+}
+
+/* 종류 작은 꼬리표 (예: 메인보드) */
+.cpu-page .stockin-type {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #eef1ec;
+    color: var(--sub);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* 담은 부품: 한 줄에 이름 / 수량 / 매입가 / 삭제 */
+.cpu-page .stockin-cart li {
+    flex-wrap: wrap;
+}
+
+.cpu-page .stockin-cart .buy-name {
+    flex-basis: 100%;
+}
+
+.cpu-page .stockin-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--sub);
+    font-size: 0.8rem;
+}
+
+.cpu-page .stockin-qty,
+.cpu-page .stockin-price {
+    box-sizing: border-box;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.cpu-page .stockin-qty {
+    width: 64px;
+}
+
+.cpu-page .stockin-price {
+    width: 120px;
+}
+
+/* 구매일, 메모 */
+.cpu-page .stockin-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.cpu-page .stockin-extra label,
+.cpu-page .stockin-new-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--sub);
+    font-size: 0.85rem;
+}
+
+.cpu-page .stockin-extra label.wide,
+.cpu-page .stockin-new-form label.wide {
+    flex: 1;
+    min-width: 200px;
+}
+
+.cpu-page .stockin-extra input,
+.cpu-page .stockin-new-form input,
+.cpu-page .stockin-new-form select {
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+/* 새 부품 추가 */
+.cpu-page .stockin-new-btn {
+    margin-top: 14px;
+    padding: 6px 14px;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sub);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.cpu-page .stockin-new-btn:hover,
+.cpu-page .stockin-new-btn.highlight {
+    border-style: solid;
+    border-color: var(--copper);
+    color: var(--copper);
+}
+
+.cpu-page .stockin-new-form {
+    margin-top: 10px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cpu-page .stockin-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.cpu-page .stockin-preview {
+    margin: 4px 0 10px;
+    color: var(--sub);
+    font-size: 0.9rem;
+}
+
+.cpu-page .stockin-preview strong {
+    color: inherit;
+}
+
+/* 맨 아래 합계 + 입고 등록 */
+.cpu-page .stockin-total {
+    margin-top: 28px;
+}
+
+.cpu-page .stockin-submit {
+    margin-left: auto;
+    padding: 10px 24px;
+    border: 1px solid var(--pcb);
+    border-radius: 8px;
+    background: var(--pcb);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cpu-page .stockin-submit:hover {
+    box-shadow: inset 0 -3px 0 var(--copper);
+}
+
+.cpu-page .stockin-submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+    box-shadow: none;
+}

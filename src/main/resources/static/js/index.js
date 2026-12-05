@@ -212,6 +212,11 @@ $(document).ready(function () {
         location.href = "/html/price.html";
     });
 
+    // 매입부품 등록 화면 이동 (관리자만)
+    $("#btnStockIn").on("click", function () {
+        location.href = "/html/stockin.html";
+    });
+
     // 메인보드 화면 이동
     $("#btnMainBoard").on("click", function () {
         location.href = "/html/board.html";

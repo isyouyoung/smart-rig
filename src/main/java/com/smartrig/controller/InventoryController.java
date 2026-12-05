@@ -1,5 +1,7 @@
 package com.smartrig.controller;
 
+import com.smartrig.dto.InventoryBulkInRequestDTO;
+import com.smartrig.dto.InventoryBulkInResponseDTO;
 import com.smartrig.dto.InventoryHistoryResponseDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
@@ -29,6 +31,14 @@ public class InventoryController {
             @Valid @RequestBody InventoryInRequestDTO dto) {
 
         return inventoryService.stockIn(dto);
+    }
+
+    // POST /inventory/v1/stockInBulk : 매입부품 등록 (여러 부품 한 번에 입고, 관리자만)
+    @PostMapping("/stockInBulk")
+    public InventoryBulkInResponseDTO stockInBulk(
+            @Valid @RequestBody InventoryBulkInRequestDTO dto) {
+
+        return inventoryService.stockInBulk(dto);
     }
 
     // GET /inventory/v1/recent : 최근 입출고 기록 10건 (메인 화면 대시보드용)

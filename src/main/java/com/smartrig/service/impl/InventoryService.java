@@ -1,5 +1,7 @@
 package com.smartrig.service.impl;
 
+import com.smartrig.dto.InventoryBulkInRequestDTO;
+import com.smartrig.dto.InventoryBulkInResponseDTO;
 import com.smartrig.dto.InventoryHistoryResponseDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
@@ -65,6 +67,41 @@ public class InventoryService implements IInventoryService {
                 dto.quantity(),
                 stock.getQuantity()
         );
+    }
+
+    // 여러 부품을 한 번에 입고한다 (매입부품 등록 화면)
+    //
+    // 핵심: 메서드 전체가 트랜잭션 하나다.
+    // 5번째 줄에서 실패하면(없는 부품 등) 앞의 1~4번째 줄 입고도 전부 취소(롤백)된다.
+    // -> "반만 들어간 입고"가 생기지 않는다.
+    //
+    // 줄마다 위의 stockIn()을 그대로 재사용한다. (재고 증가 + 기록 저장 로직을 두 번 쓰지 않으려고)
+    // 같은 클래스 안에서 부르는 거라 stockIn의 @Transactional이 따로 동작하진 않지만,
+    // 이미 이 메서드의 트랜잭션 안이라서 전부 한 트랜잭션으로 묶인다.
+    @Transactional
+    @Override
+    public InventoryBulkInResponseDTO stockInBulk(InventoryBulkInRequestDTO dto) {
+
+        int totalQuantity = 0;
+        long totalPrice = 0;
+
+        for (InventoryBulkInRequestDTO.Item item : dto.items()) {
+
+            stockIn(new InventoryInRequestDTO(
+                    item.modelId(),
+                    item.quantity(),
+                    item.unitPrice(),
+                    dto.purchaseDate(),   // 구매일, 메모는 모든 줄에 똑같이
+                    dto.memo()
+            ));
+
+            totalQuantity += item.quantity();
+            if (item.unitPrice() != null) {
+                totalPrice += item.unitPrice() * item.quantity();
+            }
+        }
+
+        return new InventoryBulkInResponseDTO(dto.items().size(), totalQuantity, totalPrice);
     }
 
     // 최근 입출고 기록 10건 + 부품 이름

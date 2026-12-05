@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>매입부품 등록</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/cpu.css">
+    <link rel="stylesheet" href="/css/buy.css">
+    <link rel="stylesheet" href="/css/stockin.css">
+</head>
+
+<body class="cpu-page">
+
+<main class="cpu-wrap">
+
+    <div class="cpu-header">
+        <button type="button" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 매입부품 등록</h1>
+    </div>
+
+    <!-- 임시저장 목록을 불러왔을 때 안내 -->
+    <p id="draftNotice" class="stockin-draft" style="display:none"></p>
+
+    <div class="buy-grid">
+
+        <!-- 왼쪽: 부품 찾기 -->
+        <section>
+            <h3 class="cpu-label">부품 찾기</h3>
+            <div class="buy-filter">
+                <select id="filterType">
+                            <option value="">전체</option>
+                            <option value="CPU">CPU</option>
+                            <option value="BOARD">메인보드</option>
+                            <option value="RAM">램</option>
+                            <option value="POWER">파워</option>
+                            <option value="CASE">케이스</option>
+                            <option value="SSD">SSD</option>
+                            <option value="HDD">HDD</option>
+                            <option value="VGA">그래픽카드</option>
+                            <option value="KEYBOARD">키보드</option>
+                            <option value="MOUSE">마우스</option>
+                            <option value="SPEAKER">스피커</option>
+                            <option value="MONITOR">모니터</option>
+                        </select>
+                <input type="text" id="filterKeyword" placeholder="이름 검색 (예: G1840, 4GB)">
+            </div>
+            <ul id="modelList" class="buy-list"></ul>
+
+            <!-- 찾는 부품이 없을 때: 화면 이동 없이 여기서 바로 추가 -->
+            <button type="button" id="btnShowNewPart" class="stockin-new-btn">+ 새 부품 추가 (메인보드 / CPU)</button>
+
+            <div id="newPartForm" class="stockin-new-form" style="display:none">
+                <div class="stockin-form-row">
+                    <label>종류
+                        <select id="newType">
+                            <option value="BOARD">메인보드</option>
+                            <option value="CPU">CPU</option>
+                        </select>
+                    </label>
+                    <label>제조사
+                        <input type="text" id="newMaker" list="newMakerList" placeholder="예: ECS" maxlength="50">
+                    </label>
+                    <datalist id="newMakerList"></datalist>
+                </div>
+
+                <!-- 메인보드일 때 -->
+                <div class="stockin-form-row new-board">
+                    <label>칩셋
+                        <input type="text" id="newChipset" placeholder="예: H81" maxlength="50">
+                    </label>
+                    <label>소켓
+                        <select id="newBoardSocket"></select>
+                    </label>
+                </div>
+
+                <!-- CPU일 때 -->
+                <div class="stockin-form-row new-cpu" style="display:none">
+                    <label>시리즈
+                        <select id="newSeries">
+                            <option value="Celeron">Celeron</option>
+                            <option value="Pentium">Pentium</option>
+                            <option value="i3">i3</option>
+                            <option value="i5">i5</option>
+                            <option value="i7">i7</option>
+                            <option value="i9">i9</option>
+                        </select>
+                    </label>
+                    <label>세대
+                        <input type="number" id="newGeneration" min="1" max="30" placeholder="예: 9">
+                    </label>
+                    <label>소켓
+                        <select id="newCpuSocket"></select>
+                    </label>
+                </div>
+
+                <div class="stockin-form-row">
+                    <label class="wide">모델명
+                        <input type="text" id="newModel" placeholder="예: H81H3-M4" maxlength="50">
+                    </label>
+                </div>
+
+                <p class="stockin-preview">저장될 이름: <strong id="newNamePreview">-</strong></p>
+                <button type="button" id="btnSaveNewPart" class="buy-add-btn">추가하고 담기</button>
+                <button type="button" id="btnCancelNewPart" class="buy-remove-btn">취소</button>
+            </div>
+        </section>
+
+        <!-- 오른쪽: 담은 부품 -->
+        <section>
+            <h3 class="cpu-label">입고할 부품</h3>
+            <ul id="cartList" class="buy-list stockin-cart"></ul>
+            <button type="button" id="btnClearCart" class="buy-clear">모두 비우기</button>
+
+            <div class="stockin-extra">
+                <label>구매일
+                    <input type="date" id="purchaseDate">
+                </label>
+                <label class="wide">메모
+                    <input type="text" id="stockinMemo" maxlength="500" placeholder="예: 본체 통매입 - 홍길동">
+                </label>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- 맨 아래: 합계 + 입고 등록 -->
+    <section class="buy-total stockin-total">
+        <span class="buy-total-label">총 매입가</span>
+        <span id="stockinTotal" class="buy-total-value">0원</span>
+        <span id="stockinNotice" class="buy-notice"></span>
+        <button type="button" id="btnStockIn" class="stockin-submit">입고 등록</button>
+    </section>
+
+</main>
+
+<script src="/js/stockin.js"></script>
+
+</body>
+</html>
