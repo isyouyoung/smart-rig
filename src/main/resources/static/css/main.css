@@ -50,6 +50,44 @@
     display: none;
 }
 
+/* 1분 이하 남음 */
+.main-page .token-time.token-warn {
+    border-color: var(--copper);
+    color: var(--copper);
+    font-weight: 600;
+}
+
+/* 만료 */
+.main-page .token-time.token-expired {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+
+/* 오른쪽 위: 토큰 시간 아래에 로그아웃 버튼 (오른쪽 정렬) */
+.main-page .header-auth {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.main-page .logout-btn {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--sub);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.main-page .logout-btn:hover {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+
 /* 이동 버튼 */
 .main-page .main-nav {
     display: flex;
@@ -508,7 +546,6 @@
 
 /* 관리자 로그인 버튼 (손님 화면에서만 보임) */
 .main-page .admin-login-btn {
-    margin-left: auto;
     padding: 6px 14px;
     border: 1px solid var(--line);
     border-radius: 8px;

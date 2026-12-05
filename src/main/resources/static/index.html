@@ -19,9 +19,12 @@
 
     <header class="main-header">
         <h1>SmartRig Inventory</h1>
-        <p id="tokenTime" class="token-time"></p>
-        <!-- 관리자로 로그인 안 했을 때만 보이는 로그인 버튼 (index.js가 처리) -->
-        <button id="btnAdminLogin" type="button" class="admin-login-btn" style="display:none">관리자 로그인</button>
+        <!-- 오른쪽 위: 로그인했으면 [토큰 남은 시간 + 로그아웃], 안 했으면 [관리자 로그인] (index.js가 처리) -->
+        <div class="header-auth">
+            <p id="tokenTime" class="token-time"></p>
+            <button id="btnLogout" type="button" class="logout-btn" style="display:none">로그아웃</button>
+            <button id="btnAdminLogin" type="button" class="admin-login-btn" style="display:none">관리자 로그인</button>
+        </div>
     </header>
 
     <nav class="main-nav">

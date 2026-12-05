@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @RequestMapping(value = "/login/v1")
@@ -89,6 +92,27 @@ public class LoginController {
 
         return ResponseEntity.ok(
                 CommonResponse.of(HttpStatus.OK, HttpStatus.OK.series().name(), dto)
+        );
+    }
+
+    // POST /login/v1/tokenInfo : 로그인 토큰(Access Token) 남은 시간 (초)
+    //
+    // 토큰은 HttpOnly 쿠키라서 브라우저 JS가 직접 못 읽는다 (해킹 스크립트도 못 읽게 하려고 일부러 막은 것)
+    // 그래서 서버가 토큰 안의 만료 시각(exp)을 보고 "몇 초 남았는지"만 알려준다.
+    // 남은 초를 서버가 계산하니까 내 PC 시계가 틀려도 정확하다.
+    @PostMapping("tokenInfo")
+    public ResponseEntity<CommonResponse<Map<String, Long>>> tokenInfo(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        long remainSec = 0;   // 로그인 안 했으면 0
+
+        if (jwt != null && jwt.getExpiresAt() != null) {
+            remainSec = Math.max(0, Duration.between(Instant.now(), jwt.getExpiresAt()).getSeconds());
+        }
+
+        return ResponseEntity.ok(
+                CommonResponse.of(HttpStatus.OK, HttpStatus.OK.series().name(),
+                        Map.of("remainSec", remainSec))
         );
     }
 }

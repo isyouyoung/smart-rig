@@ -9,7 +9,16 @@ $(document).ready(function () {
         type: "POST",
         dataType: "JSON"
     }).done(function (res) {
-        const roles = (res && res.data && res.data.roles) ? res.data.roles.split(",") : [];
+        const data = (res && res.data) ? res.data : {};
+        const roles = data.roles ? data.roles.split(",") : [];
+
+        // 로그인했으면(관리자든 아니든) 토큰 남은 시간 + 로그아웃 버튼
+        if (data.userId) {
+            showLoggedIn();
+        } else {
+            $("#btnAdminLogin").show();
+        }
+
         if (roles.indexOf("ROLE_ADMIN") !== -1) {
             $(".admin-only").prop("disabled", false).removeClass("locked").removeAttr("title");
             loadAllParts();   // 재고 빠른 조회용 부품 목록 (관리자만 받을 수 있다)
@@ -18,58 +27,33 @@ $(document).ready(function () {
         showGuestMode();
     }).fail(function () {
         // 로그인 안 했거나 토큰 만료 -> 손님 화면
+        $("#btnAdminLogin").show();
         showGuestMode();
     });
 
-    // 손님 화면: 잠긴 버튼에 안내 문구, 관리자 로그인 버튼 보이기, 토큰 시간 숨기기
+    // 손님 화면: 잠긴 버튼에 안내 문구
     function showGuestMode() {
         $(".admin-only").attr("title", "관리자 전용입니다");
-        $("#btnAdminLogin").show();
-        $("#tokenTime").hide();
     }
 
     $("#btnAdminLogin").on("click", function () {
         location.href = "/html/ss/login.html";
     });
 
-    // 로그인 남은 시간 표시 (임시로 5분만 카운트하는 하드코딩임)
-    let remainTime = 300;
-
-    function updateTokenTime() {
-
-        let min = Math.floor(remainTime / 60);
-        let sec = remainTime % 60;
-
-        $("#tokenTime").text(
-            "토큰 남은 시간 : "
-            + min + "분 "
-            + sec + "초"
+    // 로그아웃: 서버(SecurityConfig의 /logout)가 토큰 쿠키 2개를 지워준다 -> 메인 새로고침
+    $("#btnLogout").on("click", function () {
+        $.ajax({
+            url: "/logout",
+            type: "POST"
+        }).then(
+            function () {
+                location.href = "/index.html";
+            },
+            function (xhr) {
+                alert("로그아웃하지 못했습니다. (" + xhr.status + ")");
+            }
         );
-
-    }
-
-    updateTokenTime();
-
-    let tokenTimer = setInterval(function () {
-
-        remainTime--;
-
-        updateTokenTime();
-
-        if (remainTime <= 0) {
-
-            clearInterval(tokenTimer);
-
-            $("#tokenTime").text(
-                "토큰 시간이 만료되었습니다."
-            );
-
-            return;
-
-        }
-
-    }, 1000);
-
+    });
 
     // 대시보드 최근 입출고 불러오기 (페이지 열리자마자 1번)
     loadRecentHistory();
@@ -169,6 +153,60 @@ $(document).ready(function () {
     });
 
 });
+
+// ===== 로그인 상태: 진짜 토큰 남은 시간 =====
+
+// 로그인한 사람에게: 로그아웃 버튼 보이고, 서버에 토큰 남은 시간 물어봐서 카운트다운
+function showLoggedIn() {
+
+    $("#btnLogout").show();
+
+    $.ajax({
+        url: "/login/v1/tokenInfo",
+        type: "POST",
+        dataType: "JSON"
+    }).then(
+        function (res) {
+            const remainSec = (res && res.data) ? res.data.remainSec : 0;
+            startTokenTimer(remainSec);
+        },
+        function () {
+            $("#tokenTime").text("토큰 시간을 확인하지 못했어요");
+        }
+    );
+}
+
+// 남은 초로 카운트다운
+// 1초씩 빼지 않고 "끝나는 시각"을 정해두고 매번 다시 계산한다
+// -> 다른 탭 보다가 와도(브라우저가 타이머를 늦게 돌려도) 시간이 밀리지 않는다
+function startTokenTimer(remainSec) {
+
+    const endAt = Date.now() + remainSec * 1000;
+    let timer = null;
+
+    function tick() {
+
+        const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+
+        if (left <= 0) {
+            clearInterval(timer);
+            $("#tokenTime").text("로그인 시간이 끝났어요").addClass("token-expired");
+            $("#btnLogout").hide();
+            $("#btnAdminLogin").text("다시 로그인").show();
+            return;
+        }
+
+        const min = Math.floor(left / 60);
+        const sec = left % 60;
+
+        $("#tokenTime")
+            .text("토큰 남은 시간 : " + min + "분 " + (sec < 10 ? "0" : "") + sec + "초")
+            .toggleClass("token-warn", left <= 60);   // 1분 이하면 주황색
+    }
+
+    tick();
+    timer = setInterval(tick, 1000);
+}
 
 // ===== 대시보드: 최근 입출고 =====
 
