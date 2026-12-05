@@ -46,7 +46,10 @@
         <ul id="stockResult" class="lookup-result"></ul>
     </section>
 
-    <section>
+    <!-- 대시보드(왼쪽) + 부품 목록(오른쪽)을 한 줄에 나란히. 화면이 좁으면 위아래로 (부품 목록이 위) -->
+    <div class="main-split">
+
+    <section class="split-dash">
         <h2>Dashboard</h2>
         <div class="dash-grid">
             <!-- 최근 입출고: 목록이라 한 줄을 통째로 쓴다 (dash-card-wide) -->
@@ -59,7 +62,7 @@
         </div>
     </section>
 
-    <section>
+    <section class="split-parts">
         <h2>부품 목록</h2>
         <div class="part-grid">
             <button id="btnCpu" type="button" class="part-btn admin-only locked" disabled>CPU</button>
@@ -76,6 +79,8 @@
             <button id="btnSpeaker" type="button" class="part-btn admin-only locked" disabled>Speaker</button>
         </div>
     </section>
+
+    </div>
 
 </main>
 
