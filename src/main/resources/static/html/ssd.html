@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SSD</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <!-- 메인보드 화면과 똑같은 모양이라 board.css를 그대로 쓴다 -->
+    <link rel="stylesheet" href="/css/board.css">
+
+</head>
+
+<body class="board-page">
+
+<main class="board-wrap">
+
+    <div class="board-header">
+        <button type="button" class="board-back" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig SSD 재고</h1>
+    </div>
+
+    <h3 class="board-label">종류 선택</h3>
+
+    <!-- data-generation 값은 MODEL.generation 값과 같아야 한다 -->
+    <!-- 왼쪽부터 오래된/작은 순서: 저용량 → SATA → M.2 SATA → NVMe. 처음 열면 가장 흔한 SATA가 선택됨 -->
+    <div id="generationMenu" class="socket-menu">
+        <button type="button" class="socket-btn" data-generation="저용량">
+            <span class="socket-name">저용량</span>
+            <span class="socket-gen">120GB 미만</span>
+        </button>
+        <button type="button" class="socket-btn active" data-generation="SATA">
+            <span class="socket-name">SATA</span>
+            <span class="socket-gen">2.5인치</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="M.2 SATA">
+            <span class="socket-name">M.2 SATA</span>
+            <span class="socket-gen">M.2 슬롯, SATA 방식</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="NVMe">
+            <span class="socket-name">NVMe</span>
+            <span class="socket-gen">M.2 슬롯, 6세대 이후 보드</span>
+        </button>
+    </div>
+
+    <h2 id="partTitle" class="board-title">SSD 목록</h2>
+    <div id="partList"></div>
+
+</main>
+
+<script src="/js/ssd.js"></script>
+
+</body>
+</html>

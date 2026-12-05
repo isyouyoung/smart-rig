@@ -155,6 +155,28 @@ public class ModelService implements IModelService {
                 .toList();
     }
 
+    // 공용: 부품 종류 + 구분별 목록 + 재고
+    // 램 전용 메서드와 하는 일은 같고, "RAM" 자리를 파라미터로 받는다.
+    // 부품마다 같은 메서드를 복사하지 않으려고 만듦 (원칙 2: 두 번째 부품에서 불편해져서 일반화)
+    @Override
+    public List<CpuStockResponseDTO> getPartListWithStock(String itemType, String generation) {
+
+        List<ModelEntity> partList =
+                modelRepository.findByItemTypeAndGeneration(itemType, generation);
+
+        return partList.stream()
+                .map(model -> {
+
+                    StockEntity stock =
+                            stockRepository.findByModelId(model.getModelId())
+                                    .orElse(null);
+
+                    return CpuStockMapper.toDTO(model, stock);
+
+                })
+                .toList();
+    }
+
     // modelName으로 특정 Model을 조회하는 기능을 구현하는 메서드이다.
     // 실제 DB 조회는 Repository의 findByModelName()을 통해 수행한다.
     @Override

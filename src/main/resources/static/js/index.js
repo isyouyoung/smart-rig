@@ -197,6 +197,11 @@ $(document).ready(function () {
         location.href = "/html/ram.html";
     });
 
+    // SSD 화면 이동
+    $("#btnSsd").on("click", function () {
+        location.href = "/html/ssd.html";
+    });
+
 });
 
 // ===== 대시보드: 최근 입출고 =====

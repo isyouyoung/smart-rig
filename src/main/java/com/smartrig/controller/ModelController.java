@@ -83,6 +83,15 @@ public class ModelController {
         return modelService.getRamListWithStockByGeneration(generation);
     }
 
+    // GET /model/v1/getPartListWithStock?itemType=SSD&generation=SATA : 공용 부품 목록 + 재고
+    @GetMapping("/getPartListWithStock")
+    public List<CpuStockResponseDTO> getPartListWithStock(
+            @RequestParam String itemType,
+            @RequestParam String generation) {
+
+        return modelService.getPartListWithStock(itemType, generation);
+    }
+
     // GET 방식으로 /model/v1/getModelByName 주소 요청 시 실행된다.
     // modelName을 전달받아 해당 Model 하나를 조회한다.
     // 조회 결과를 클라이언트에게 반환한다.

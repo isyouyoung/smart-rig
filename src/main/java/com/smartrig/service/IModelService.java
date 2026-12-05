@@ -40,4 +40,8 @@ public interface IModelService {
 
     // 램: 세대(DDR2/DDR3/DDR4)별 목록 + 재고
     List<CpuStockResponseDTO> getRamListWithStockByGeneration(String generation);
+
+    // 공용: 부품 종류(itemType) + 구분(generation)별 목록 + 재고
+    // SSD부터 HDD, 파워 등 새 부품은 전부 이걸로 조회한다
+    List<CpuStockResponseDTO> getPartListWithStock(String itemType, String generation);
 }
