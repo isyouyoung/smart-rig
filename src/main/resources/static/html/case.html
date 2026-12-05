@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>케이스</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <!-- 메인보드 화면과 똑같은 모양이라 board.css를 그대로 쓴다 -->
+    <link rel="stylesheet" href="/css/board.css">
+
+</head>
+
+<body class="board-page">
+
+<main class="board-wrap">
+
+    <div class="board-header">
+        <button type="button" class="board-back" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 케이스 재고</h1>
+    </div>
+
+    <h3 class="board-label">크기 선택</h3>
+
+    <!-- data-generation 값은 MODEL.generation 값과 같아야 한다 -->
+    <!-- 왼쪽부터: 기타 → 미니 → 미들타워 → 빅타워 → 어항 → 새 케이스. 처음 열면 가장 흔한 미들타워가 선택됨 -->
+    <div id="generationMenu" class="socket-menu">
+        <button type="button" class="socket-btn" data-generation="기타">
+            <span class="socket-name">기타</span>
+            <span class="socket-gen">완제품, 슬림</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="미니">
+            <span class="socket-name">미니</span>
+            <span class="socket-gen">M-ATX 이하</span>
+        </button>
+        <button type="button" class="socket-btn active" data-generation="미들타워">
+            <span class="socket-name">미들타워</span>
+            <span class="socket-gen">ATX 일반</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="빅타워">
+            <span class="socket-name">빅타워</span>
+            <span class="socket-gen">E-ATX, 대형</span>
+        </button>
+        <!-- 어항: 전면 + 측면 통유리 (요즘 많이 들어와서 따로 뺌) -->
+        <button type="button" class="socket-btn" data-generation="어항">
+            <span class="socket-name">어항</span>
+            <span class="socket-gen">전면 + 측면 통유리</span>
+        </button>
+        <!-- 새 케이스: 직접 사는 신품 -->
+        <button type="button" class="socket-btn" data-generation="새 케이스">
+            <span class="socket-name">새 케이스</span>
+            <span class="socket-gen">신품</span>
+        </button>
+    </div>
+
+    <h2 id="partTitle" class="board-title">케이스 목록</h2>
+    <div id="partList"></div>
+
+</main>
+
+<script src="/js/case.js"></script>
+
+</body>
+</html>

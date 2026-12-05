@@ -212,6 +212,16 @@ $(document).ready(function () {
         location.href = "/html/power.html";
     });
 
+    // 케이스 화면 이동
+    $("#btnCase").on("click", function () {
+        location.href = "/html/case.html";
+    });
+
+    // 그래픽카드 화면 이동
+    $("#btnVga").on("click", function () {
+        location.href = "/html/vga.html";
+    });
+
 });
 
 // ===== 대시보드: 최근 입출고 =====

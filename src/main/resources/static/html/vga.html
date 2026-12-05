@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>그래픽카드</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <!-- 메인보드 화면과 똑같은 모양이라 board.css를 그대로 쓴다 -->
+    <link rel="stylesheet" href="/css/board.css">
+
+</head>
+
+<body class="board-page">
+
+<main class="board-wrap">
+
+    <div class="board-header">
+        <button type="button" class="board-back" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 그래픽카드 재고</h1>
+    </div>
+
+    <h3 class="board-label">시리즈 선택</h3>
+
+    <!-- data-generation 값은 MODEL.generation 값과 같아야 한다 -->
+    <!-- 왼쪽부터 오래된 순서, AMD는 맨 끝. 처음 열면 가장 흔한 GTX 10이 선택됨 -->
+    <div id="generationMenu" class="socket-menu">
+        <button type="button" class="socket-btn" data-generation="기타">
+            <span class="socket-name">기타</span>
+            <span class="socket-gen">저가, 고철</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="GTX 600">
+            <span class="socket-name">600번대</span>
+            <span class="socket-gen">GT 610 ~ GTX 690</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="GTX 700">
+            <span class="socket-name">700번대</span>
+            <span class="socket-gen">GT 710 ~ GTX 780Ti</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="GTX 900">
+            <span class="socket-name">900번대</span>
+            <span class="socket-gen">GTX 950 ~ 980Ti</span>
+        </button>
+        <button type="button" class="socket-btn active" data-generation="GTX 10">
+            <span class="socket-name">GTX 10</span>
+            <span class="socket-gen">GT 1030 ~ 1080Ti</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="GTX 16">
+            <span class="socket-name">GTX 16</span>
+            <span class="socket-gen">1650 ~ 1660Ti</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="RTX 20">
+            <span class="socket-name">RTX 20</span>
+            <span class="socket-gen">2060 ~ 2080Ti</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="RTX 30">
+            <span class="socket-name">RTX 30</span>
+            <span class="socket-gen">3050 ~ 3080</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="RTX 40">
+            <span class="socket-name">RTX 40</span>
+            <span class="socket-gen">4060 ~ 4070Ti</span>
+        </button>
+        <button type="button" class="socket-btn" data-generation="AMD">
+            <span class="socket-name">AMD</span>
+            <span class="socket-gen">R7/R9 200 ~ RX 6000</span>
+        </button>
+    </div>
+
+    <h2 id="partTitle" class="board-title">그래픽카드 목록</h2>
+    <div id="partList"></div>
+
+</main>
+
+<script src="/js/vga.js"></script>
+
+</body>
+</html>
