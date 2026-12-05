@@ -202,6 +202,11 @@ $(document).ready(function () {
         location.href = "/html/ssd.html";
     });
 
+    // HDD 화면 이동
+    $("#btnHdd").on("click", function () {
+        location.href = "/html/hdd.html";
+    });
+
 });
 
 // ===== 대시보드: 최근 입출고 =====
