@@ -157,11 +157,6 @@
     font-size: 0.85rem;
 }
 
-.main-page .dash-value {
-    font-size: 1.05rem;
-    font-weight: 600;
-}
-
 /* 최근 입출고: 목록 카드는 한 줄 전체를 쓴다 */
 .main-page .dash-card-wide {
     grid-column: 1 / -1;
@@ -363,26 +358,6 @@
 .main-page .part-btn:hover {
     border-color: var(--pcb);
     box-shadow: inset 0 -3px 0 var(--copper);
-}
-
-/* 아직 화면이 없는 부품: 연결되면 HTML에서 soon 클래스만 지우면 된다 */
-.main-page .part-btn.soon {
-    border-style: dashed;
-    background: transparent;
-    color: var(--sub);
-    font-weight: 500;
-}
-
-.main-page .part-btn.soon::after {
-    content: "준비중";
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 400;
-}
-
-.main-page .part-btn.soon:hover {
-    border-color: var(--line);
-    box-shadow: none;
 }
 
 .main-page button:focus-visible,
