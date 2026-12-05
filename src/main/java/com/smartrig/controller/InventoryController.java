@@ -2,9 +2,10 @@ package com.smartrig.controller;
 
 import com.smartrig.dto.InventoryBulkInRequestDTO;
 import com.smartrig.dto.InventoryBulkInResponseDTO;
-import com.smartrig.dto.InventoryHistoryResponseDTO;
+import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
+import com.smartrig.dto.RecentActivityResponseDTO;
 import com.smartrig.service.IInventoryService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(value = "/inventory/v1")
@@ -41,10 +43,19 @@ public class InventoryController {
         return inventoryService.stockInBulk(dto);
     }
 
-    // GET /inventory/v1/recent : 최근 입출고 기록 10건 (메인 화면 대시보드용)
+    // GET /inventory/v1/recent : 최근 입출고 10줄 (메인 화면 대시보드용, PC 조립은 1대 = 1줄)
     @GetMapping("/recent")
-    public List<InventoryHistoryResponseDTO> getRecentHistory() {
+    public List<RecentActivityResponseDTO> getRecentHistory() {
 
         return inventoryService.getRecentHistory();
+    }
+
+    // POST /inventory/v1/deleteHistory : 입출고 기록 삭제 (관리자만, SecurityConfig의 anyRequest)
+    // 기록만 지운다. 재고 수량은 그대로
+    @PostMapping("/deleteHistory")
+    public Map<String, Integer> deleteHistory(
+            @Valid @RequestBody InventoryHistoryDeleteRequestDTO dto) {
+
+        return Map.of("deleted", inventoryService.deleteHistory(dto));
     }
 }

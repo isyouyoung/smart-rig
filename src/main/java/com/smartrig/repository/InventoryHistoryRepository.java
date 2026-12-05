@@ -7,6 +7,10 @@ import java.util.List;
 
 public interface InventoryHistoryRepository extends JpaRepository<InventoryHistoryEntity, Long> {
 
-    // 최근 입출고 10건 (대시보드의 "최근 입출고"에서 쓸 예정)
+    // 최근 입출고 10건
     List<InventoryHistoryEntity> findTop10ByOrderByHistoryIdDesc();
+
+    // 최근 입출고 60건 (대시보드용)
+    // PC 1대 조립 기록은 부품 수만큼 여러 건이라, 넉넉히 가져와서 PC별로 묶은 뒤 10줄만 보여준다
+    List<InventoryHistoryEntity> findTop60ByOrderByHistoryIdDesc();
 }

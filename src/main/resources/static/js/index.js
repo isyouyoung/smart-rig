@@ -274,7 +274,7 @@ $(document).ready(function () {
 
 // ===== 대시보드: 최근 입출고 =====
 
-// 서버에서 최근 기록 10건을 받아 목록을 그린다
+// 서버에서 최근 입출고 10줄을 받아 목록을 그린다 (PC 조립은 1대 = 1줄, 클릭하면 부품 펼침)
 function loadRecentHistory() {
 
     const $ul = $("#recentHistory");
@@ -293,29 +293,12 @@ function loadRecentHistory() {
                 return;
             }
 
-            list.forEach(function (h) {
-
-                const isIn = h.changeType === "IN";
-
-                const $li = $("<li>");
-
-                // 입고/출고 표시 (색은 CSS에서 recent-in / recent-out 으로 구분)
-                $li.append(
-                    $('<span class="recent-type">')
-                        .addClass(isIn ? "recent-in" : "recent-out")
-                        .text(isIn ? "입고" : "출고")
-                );
-
-                // 부품 이름은 .text()로 넣는다 (이름에 < > 같은 문자가 있어도 안전)
-                $li.append($('<span class="recent-name">').text(h.modelName));
-
-                $li.append(
-                    $('<span class="recent-qty">').text((isIn ? "+" : "-") + h.quantity)
-                );
-
-                $li.append($('<span class="recent-time">').text(formatDateTime(h.regDt)));
-
-                $ul.append($li);
+            list.forEach(function (item) {
+                if (item.kind === "PART") {
+                    $ul.append(makePartLine(item));
+                } else {
+                    $ul.append(makePcLine(item));
+                }
             });
         },
         function (xhr) {
@@ -330,6 +313,146 @@ function loadRecentHistory() {
             }
         }
     );
+}
+
+// 부품 1건 줄: [입고] 부품이름 ...... +1  11/29 22:13
+function makePartLine(h) {
+
+    const isIn = h.changeType === "IN";
+
+    const $row = $('<div class="recent-row">');
+
+    // 입고/출고 표시 (색은 CSS에서 recent-in / recent-out 으로 구분)
+    $row.append(
+        $('<span class="recent-type">')
+            .addClass(isIn ? "recent-in" : "recent-out")
+            .text(isIn ? "입고" : "출고")
+    );
+
+    // 부품 이름은 .text()로 넣는다 (이름에 < > 같은 문자가 있어도 안전)
+    $row.append($('<span class="recent-name">').text(h.modelName));
+    $row.append($('<span class="recent-qty">').text((isIn ? "+" : "-") + h.quantity));
+    $row.append($('<span class="recent-time">').text(formatDateTime(h.regDt)));
+
+    const $li = $("<li>").append(
+        $('<div class="recent-line">').append($row).append(
+            makeDeleteButton([h.historyId],
+                "이 기록을 지울까요?\n\n[" + (isIn ? "입고" : "출고") + "] "
+                + h.modelName + " " + (isIn ? "+" : "-") + h.quantity)
+        )
+    );
+    return $li;
+}
+
+// PC 1대 줄: [판매중] 완본체 제작 · i5-2500 사무용 PC ▸ 부품 6개  11/29 22:13
+// 클릭하면 아래에 부품 목록이 펼쳐진다
+function makePcLine(item) {
+
+    const isBuild = item.kind === "PC_BUILD";
+    const pcLabel = item.pcName ? item.pcName : ("판매 PC #" + item.pcId);
+
+    // 뱃지: 조립 줄은 PC의 "지금" 상태, 삭제 줄은 "복구"
+    let badgeText;
+    let badgeClass;
+    if (!isBuild) {
+        badgeText = "복구";
+        badgeClass = "recent-in";
+    } else if (item.pcStatus === "SALE") {
+        badgeText = "판매중";
+        badgeClass = "recent-sale";
+    } else if (item.pcStatus === "SOLD_OUT") {
+        badgeText = "판매완료";
+        badgeClass = "recent-sold";
+    } else {
+        badgeText = "삭제됨";
+        badgeClass = "recent-sold";
+    }
+
+    // 줄 전체를 버튼으로 (키보드 Tab + Enter로도 펼칠 수 있게)
+    const $row = $('<button type="button" class="recent-row recent-toggle" aria-expanded="false">');
+
+    $row.append($('<span class="recent-type">').addClass(badgeClass).text(badgeText));
+    $row.append(
+        $('<span class="recent-name">')
+            .text((isBuild ? "완본체 제작 · " : "PC 삭제 · ") + pcLabel)
+    );
+    $row.append(
+        $('<span class="recent-qty recent-count">')
+            .text("▸ 부품 " + item.parts.length + "개")
+    );
+    $row.append($('<span class="recent-time">').text(formatDateTime(item.regDt)));
+
+    // 펼쳐질 부품 목록 (처음엔 숨김)
+    const $parts = $('<ul class="recent-parts">').hide();
+    const sign = isBuild ? "-" : "+";
+
+    item.parts.forEach(function (p) {
+        $parts.append(
+            $("<li>")
+                .append($('<span class="recent-name">').text(p.modelName))
+                .append($('<span class="recent-qty">').text(sign + p.quantity))
+        );
+    });
+
+    $row.on("click", function () {
+        const open = $row.attr("aria-expanded") === "true";
+        $row.attr("aria-expanded", open ? "false" : "true");
+        $row.find(".recent-count").text((open ? "▸" : "▾") + " 부품 " + item.parts.length + "개");
+        $parts.slideToggle(150);
+    });
+
+    const ids = item.parts.map(function (p) { return p.historyId; });
+    const what = (isBuild ? "완본체 제작 · " : "PC 삭제 · ") + pcLabel;
+
+    return $('<li class="recent-pc">')
+        .append(
+            $('<div class="recent-line">').append($row).append(
+                makeDeleteButton(ids,
+                    "이 줄의 기록 " + ids.length + "건을 지울까요?\n\n" + what
+                    + (isBuild ? "\n\n(판매 목록의 PC는 그대로 남아요)" : ""))
+            )
+        )
+        .append($parts);
+}
+
+// 줄 오른쪽 ✕ 버튼: 입출고 기록 삭제
+// 이 목록은 관리자만 불러올 수 있어서(서버가 막음) 목록이 보이면 관리자다
+function makeDeleteButton(historyIds, question) {
+
+    return $('<button type="button" class="recent-del" title="기록 삭제">✕</button>')
+        .on("click", function () {
+
+            // 기록만 지워지고 재고는 그대로라는 걸 꼭 알려준다
+            if (!confirm(question + "\n\n※ 기록만 지워지고, 재고 수량은 바뀌지 않아요.")) {
+                return;
+            }
+
+            const $btn = $(this).prop("disabled", true);
+
+            $.ajax({
+                url: "/inventory/v1/deleteHistory",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify({ historyIds: historyIds }),
+                dataType: "JSON"
+            }).then(
+                function () {
+                    loadRecentHistory();   // 목록 다시 그리기
+                },
+                function (xhr) {
+                    $btn.prop("disabled", false);
+
+                    if (xhr.status === 401 || xhr.status === 403) {
+                        alert("관리자만 지울 수 있어요. 로그인해 주세요.");
+                        location.href = "/html/ss/login.html";
+                    } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                        alert(xhr.responseJSON.message);
+                    } else {
+                        alert("삭제하지 못했습니다. (" + xhr.status + ")");
+                    }
+                }
+            );
+        });
 }
 
 // "2026-11-29T22:13:52" -> "11/29 22:13"
