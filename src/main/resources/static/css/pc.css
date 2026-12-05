@@ -114,6 +114,10 @@
 
 .cpu-page #pcTable td:nth-child(1) {
     font-weight: 600;
+    /* 이름 칸 넓게: "라이젠 5 3600 게이밍 PC" 정도는 한 줄로 */
+    min-width: 15em;
+    /* 한글이 글자 중간에서 끊기지 않게 (띄어쓰기 단위로만 줄바꿈) */
+    word-break: keep-all;
 }
 
 .cpu-page #pcTable td:nth-child(2) {
