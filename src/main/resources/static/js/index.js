@@ -207,6 +207,11 @@ $(document).ready(function () {
         location.href = "/html/hdd.html";
     });
 
+    // 파워 화면 이동
+    $("#btnPower").on("click", function () {
+        location.href = "/html/power.html";
+    });
+
 });
 
 // ===== 대시보드: 최근 입출고 =====
