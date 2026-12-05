@@ -222,6 +222,24 @@ $(document).ready(function () {
         location.href = "/html/vga.html";
     });
 
+    // 모니터 화면 이동
+    $("#btnMonitor").on("click", function () {
+        location.href = "/html/monitor.html";
+    });
+
+    // 키보드·마우스·스피커는 주변기기 화면 하나에서 본다 (?type= 으로 처음 선택할 종류 전달)
+    $("#btnKeyboard").on("click", function () {
+        location.href = "/html/peripheral.html?type=KEYBOARD";
+    });
+
+    $("#btnMouse").on("click", function () {
+        location.href = "/html/peripheral.html?type=MOUSE";
+    });
+
+    $("#btnSpeaker").on("click", function () {
+        location.href = "/html/peripheral.html?type=SPEAKER";
+    });
+
 });
 
 // ===== 대시보드: 최근 입출고 =====

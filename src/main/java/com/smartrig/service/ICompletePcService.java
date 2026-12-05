@@ -16,4 +16,7 @@ public interface ICompletePcService {
 
     // 판매 PC 수정 (이름, 스펙, 가격, 상태)
     CompletePcResponseDTO updatePc(Long pcId, CompletePcUpdateRequestDTO dto);
+
+    // 판매 PC 삭제
+    void deletePc(Long pcId);
 }

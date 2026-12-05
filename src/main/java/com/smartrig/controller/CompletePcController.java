@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.smartrig.dto.CompletePcUpdateRequestDTO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.util.List;
 
@@ -45,5 +46,13 @@ public class CompletePcController {
             @Valid @RequestBody CompletePcUpdateRequestDTO dto) {
 
         return ResponseEntity.ok(completePcService.updatePc(pcId, dto));
+    }
+
+    // 판매 PC 삭제 (관리자만: SecurityConfig에서 막음)
+    // 성공하면 돌려줄 내용이 없으니 204 No Content
+    @DeleteMapping("/{pcId}")
+    public ResponseEntity<Void> deletePc(@PathVariable Long pcId) {
+        completePcService.deletePc(pcId);
+        return ResponseEntity.noContent().build();
     }
 }

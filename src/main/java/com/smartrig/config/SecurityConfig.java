@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 // Bean
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 // AuthenenticationManager
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -136,6 +137,11 @@ public class SecurityConfig {
 //                        .requestMatchers("/model/v1/**")
 //                        .permitAll()
 
+                        // 판매 PC 목록: 손님(로그인 안 한 사람)도 볼 수 있게 "조회(GET)"만 공개
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pcs").permitAll()
+                        // 판매 PC 등록(POST) / 수정(PUT) / 삭제(DELETE): 관리자만
+                        // hasRole("ADMIN")은 권한 "ROLE_ADMIN"이 있는지 검사한다
+                        .requestMatchers("/api/v1/pcs", "/api/v1/pcs/**").hasRole("ADMIN")
                         // 그 외 모든 요청은 인증 필요
                         .anyRequest().authenticated()
                 )

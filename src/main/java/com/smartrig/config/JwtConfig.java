@@ -77,8 +77,10 @@ public class JwtConfig {
 
     /**
      * JWT -> Spring Security 권한 매핑 설정
-     * JWT의 "roles" 클레임(List<String>)을 읽어 ROLE_ 접두사를 붙여 GrandtedAuthority로 변환합니다.
-     * 예) roles: {"USER", "ADMIN"} -> 권한: {"ROLE_USER", "ROLE_ADMIN"}
+     * JWT의 "roles" 클레임(List<String>)을 읽어 그대로 GrantedAuthority로 변환합니다.
+     * 예) roles: {"ROLE_USER", "ROLE_ADMIN"} -> 권한: {"ROLE_USER", "ROLE_ADMIN"}
+     * (DB USER_INFO.roles에 이미 "ROLE_USER"처럼 접두사가 붙어 저장되므로 여기서는 붙이지 않는다.
+     *  예전엔 "ROLE_"을 또 붙여서 "ROLE_ROLE_USER"가 되는 버그가 있었음)
      * <p>
      * 주의:
      * roles 클레임이 문자열 CSV("USER,ADMIN")가 아니라 List<String>이어야 합니다.
@@ -88,7 +90,7 @@ public class JwtConfig {
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtGrantedAuthoritiesConverter delegate = new JwtGrantedAuthoritiesConverter();
-        delegate.setAuthorityPrefix("ROLE_"); // 권한 접두사
+        delegate.setAuthorityPrefix(""); // DB 값에 ROLE_이 이미 있으므로 접두사 없음
         delegate.setAuthoritiesClaimName("roles"); // roles 클레임(List<String>) 사용
 
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();

@@ -61,4 +61,15 @@ public class CompletePcService implements ICompletePcService {
         // 변경 감지(Dirty Checking)로 트랜잭션이 끝날 때 UPDATE가 자동 실행된다.
         return CompletePcResponseDTO.from(entity);
     }
+
+    @Transactional
+    @Override
+    public void deletePc(Long pcId) {
+        // 없는 번호를 지우려 하면 조용히 넘어가지 않고 알려준다
+        CompletePcEntity entity = completePcRepository.findById(pcId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("삭제할 PC가 존재하지 않습니다. ID: " + pcId)
+                );
+        completePcRepository.delete(entity);
+    }
 }

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>주변기기</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <!-- 메인보드 화면과 똑같은 모양이라 board.css를 그대로 쓴다 -->
+    <link rel="stylesheet" href="/css/board.css">
+
+</head>
+
+<body class="board-page">
+
+<main class="board-wrap">
+
+    <div class="board-header">
+        <button type="button" class="board-back" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 주변기기 재고</h1>
+    </div>
+
+    <h3 class="board-label">종류 선택</h3>
+
+    <!-- 키보드·마우스·스피커를 한 화면에서. 버튼마다 부품 종류(data-type)가 다르다 -->
+    <!-- 메인에서 /html/peripheral.html?type=MOUSE 처럼 들어오면 그 종류가 먼저 선택됨 -->
+    <div id="typeMenu" class="socket-menu">
+        <button type="button" class="socket-btn active" data-type="KEYBOARD">
+            <span class="socket-name">키보드</span>
+            <span class="socket-gen">기계식, 무선, 유선, 다이소, 중고</span>
+        </button>
+        <button type="button" class="socket-btn" data-type="MOUSE">
+            <span class="socket-name">마우스</span>
+            <span class="socket-gen">유선, 무선, 게이밍, 다이소, 중고</span>
+        </button>
+        <button type="button" class="socket-btn" data-type="SPEAKER">
+            <span class="socket-name">스피커</span>
+            <span class="socket-gen">일반, 사운드바, 다이소, 중고</span>
+        </button>
+    </div>
+
+    <h2 id="partTitle" class="board-title">주변기기 목록</h2>
+    <div id="partList"></div>
+
+</main>
+
+<script src="/js/peripheral.js"></script>
+
+</body>
+</html>
