@@ -194,3 +194,136 @@
     opacity: 0.6;
     cursor: default;
 }
+
+/* ===== PC 등록: 부품 고르기 ===== */
+.cpu-page .pc-part-section,
+.cpu-page .pc-draft,
+.cpu-page .pc-edit-notice,
+.cpu-page .pc-price-diff,
+.cpu-page .pc-auto-specs {
+    grid-column: 1 / -1;
+}
+
+.cpu-page .pc-auto-specs {
+    justify-self: start;
+}
+
+.cpu-page .pc-draft,
+.cpu-page .pc-edit-notice {
+    margin: 0;
+    padding: 8px 12px;
+    border-left: 4px solid var(--copper);
+    border-radius: 6px;
+    background: #f6f7f4;
+    color: var(--sub);
+    font-size: 0.88rem;
+}
+
+.cpu-page .pc-part-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.cpu-page .pc-part-table th {
+    padding: 6px 8px;
+    border-bottom: 2px solid var(--pcb);
+    color: var(--sub);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.cpu-page .pc-part-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+    font-size: 0.92rem;
+}
+
+.cpu-page .pc-part-type {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cpu-page #pcForm .pc-part-table input.pc-part-input {
+    min-width: 220px;
+}
+
+.cpu-page #pcForm .pc-part-table input.pc-part-qty {
+    width: 64px;
+}
+
+.cpu-page #pcForm .pc-part-table input.pc-sell-input {
+    width: 100px;
+}
+
+.cpu-page .pc-part-table td.num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.cpu-page .pc-stock-ok { color: var(--pcb); }
+.cpu-page .pc-stock-low { color: #c0392b; font-weight: 600; }
+.cpu-page .pc-muted { color: var(--sub); }
+.cpu-page .pc-unknown { color: #c0392b; font-size: 0.8rem; }
+
+.cpu-page .pc-sell-edit {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.cpu-page .pc-mini-btn,
+.cpu-page .pc-row-clear {
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cpu-page .pc-mini-btn:hover,
+.cpu-page .pc-row-clear:hover {
+    border-color: var(--pcb);
+}
+
+/* 추천 판매가 합계 */
+.cpu-page .pc-sum {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-bottom: 3px solid var(--copper);
+    background: #f6f7f4;
+    border-radius: 6px;
+}
+
+.cpu-page .pc-sum-label {
+    color: var(--sub);
+    font-size: 0.9rem;
+}
+
+.cpu-page .pc-sum-value {
+    color: var(--pcb);
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cpu-page .pc-sum-notice {
+    color: #c0392b;
+    font-size: 0.85rem;
+}
+
+.cpu-page .pc-price-diff {
+    margin: 0;
+    color: var(--sub);
+    font-size: 0.9rem;
+}

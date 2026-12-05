@@ -58,4 +58,15 @@ public class InventoryHistoryEntity {
         entity.regDt = LocalDateTime.now();
         return entity;
     }
+
+    // 출고 기록을 만든다. (판매 PC 조립 등으로 재고가 빠질 때)
+    public static InventoryHistoryEntity ofOut(Long modelId, Integer quantity, String memo) {
+        InventoryHistoryEntity entity = new InventoryHistoryEntity();
+        entity.modelId = modelId;
+        entity.changeType = InventoryChangeType.OUT;
+        entity.quantity = quantity;
+        entity.memo = memo;
+        entity.regDt = LocalDateTime.now();
+        return entity;
+    }
 }

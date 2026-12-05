@@ -12,6 +12,7 @@ import com.smartrig.dto.ErrorResponseDTO;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @RestControllerAdvice // "모든 Controller에서 발생하는 예외를 내가 처리할게." 라고 Spring에게 알려주는 어노테이션이다.
 public class GlobalExceptionHandler {
@@ -77,4 +78,28 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    // 업무 규칙 위반 (예: 재고 부족으로 PC 등록 불가) -> 400 + 이유 메시지
+    @ExceptionHandler({IllegalStateException.class, IllegalArgumentException.class})
+    public ResponseEntity<ErrorResponseDTO> handleBusinessRuleException(RuntimeException e) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponseDTO(
+                        HttpStatus.BAD_REQUEST.value(),
+                        e.getMessage(),
+                        null
+                ));
+    }
+
+    // 없는 번호로 수정/삭제하려 할 때 (예: 없는 PC 번호) -> 404
+    // (전에는 처리하는 곳이 없어서 500으로 나갔음)
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<ErrorResponseDTO> handleNoSuchElementException(NoSuchElementException e) {
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponseDTO(
+                        HttpStatus.NOT_FOUND.value(),
+                        e.getMessage(),
+                        null
+                ));
+    }
 }

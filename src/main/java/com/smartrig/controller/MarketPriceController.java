@@ -2,6 +2,7 @@ package com.smartrig.controller;
 
 import com.smartrig.dto.MarketPriceResponseDTO;
 import com.smartrig.dto.MarketPriceUpdateRequestDTO;
+import com.smartrig.dto.MarketSellPriceRequestDTO;
 import com.smartrig.dto.MarketTotalRequestDTO;
 import com.smartrig.dto.MarketTotalResponseDTO;
 import com.smartrig.service.IMarketPriceService;
@@ -36,6 +37,13 @@ public class MarketPriceController {
     public MarketPriceResponseDTO savePrice(@PathVariable Long modelId,
                                             @Valid @RequestBody MarketPriceUpdateRequestDTO dto) {
         return marketPriceService.savePrice(modelId, dto);
+    }
+
+    // 판매 시세만 저장 (PC 등록 화면에서 바로 입력)
+    @PutMapping("/{modelId}/sell-price")
+    public MarketPriceResponseDTO saveSellPrice(@PathVariable Long modelId,
+                                                @Valid @RequestBody MarketSellPriceRequestDTO dto) {
+        return marketPriceService.saveSellPrice(modelId, dto);
     }
 
     // 담은 부품들의 매입 시세 합계

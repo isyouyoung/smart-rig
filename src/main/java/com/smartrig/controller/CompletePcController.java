@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import com.smartrig.dto.CompletePcUpdateRequestDTO;
+import com.smartrig.dto.PcPartOptionDTO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -46,6 +47,12 @@ public class CompletePcController {
             @Valid @RequestBody CompletePcUpdateRequestDTO dto) {
 
         return ResponseEntity.ok(completePcService.updatePc(pcId, dto));
+    }
+
+    // PC 등록 화면에서 고를 부품 목록 (관리자만: /api/v1/pcs/** 는 SecurityConfig에서 ADMIN만)
+    @GetMapping("/part-options")
+    public ResponseEntity<List<PcPartOptionDTO>> getPartOptions() {
+        return ResponseEntity.ok(completePcService.getPartOptions());
     }
 
     // 판매 PC 삭제 (관리자만: SecurityConfig에서 막음)

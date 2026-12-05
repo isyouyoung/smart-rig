@@ -1,18 +1,35 @@
 package com.smartrig.service.impl;
 
+import com.smartrig.dto.CompletePcCreateRequestDTO;
 import com.smartrig.dto.CompletePcResponseDTO;
+import com.smartrig.dto.CompletePcUpdateRequestDTO;
+import com.smartrig.dto.PcPartOptionDTO;
+import com.smartrig.exception.ModelNotFoundException;
+import com.smartrig.repository.CompletePcPartRepository;
 import com.smartrig.repository.CompletePcRepository;
+import com.smartrig.repository.InventoryHistoryRepository;
+import com.smartrig.repository.MarketPriceRepository;
+import com.smartrig.repository.ModelRepository;
+import com.smartrig.repository.StockRepository;
+import com.smartrig.repository.entity.CompletePcEntity;
+import com.smartrig.repository.entity.CompletePcPartEntity;
+import com.smartrig.repository.entity.InventoryHistoryEntity;
+import com.smartrig.repository.entity.MarketPriceEntity;
+import com.smartrig.repository.entity.ModelEntity;
+import com.smartrig.repository.entity.PcStatus;
+import com.smartrig.repository.entity.StockEntity;
 import com.smartrig.service.ICompletePcService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.smartrig.dto.CompletePcCreateRequestDTO;
-import com.smartrig.repository.entity.CompletePcEntity;
-import com.smartrig.dto.CompletePcUpdateRequestDTO;
-import java.util.NoSuchElementException;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +37,11 @@ import java.util.List;
 public class CompletePcService implements ICompletePcService {
 
     private final CompletePcRepository completePcRepository;
+    private final CompletePcPartRepository completePcPartRepository;
+    private final ModelRepository modelRepository;
+    private final StockRepository stockRepository;
+    private final InventoryHistoryRepository inventoryHistoryRepository;
+    private final MarketPriceRepository marketPriceRepository;
 
     @Override
     public List<CompletePcResponseDTO> getPcList() {
@@ -29,6 +51,10 @@ public class CompletePcService implements ICompletePcService {
                 .toList();
     }
 
+    // 판매 PC 등록 (+ 부품 구성 저장 + 부품 재고 차감)
+    //
+    // 전부 트랜잭션 하나다.
+    // 부품 하나라도 재고가 모자라면 예외를 던지고 -> PC 저장, 앞에서 뺀 재고, 출고 기록까지 전부 취소된다.
     @Transactional
     @Override
     public CompletePcResponseDTO createPc(CompletePcCreateRequestDTO dto) {
@@ -43,9 +69,60 @@ public class CompletePcService implements ICompletePcService {
 
         CompletePcEntity saved = completePcRepository.save(entity);
 
+        // 부품 없이 보냈으면 예전처럼 PC 정보만 저장하고 끝
+        if (dto.parts() == null || dto.parts().isEmpty()) {
+            return CompletePcResponseDTO.from(saved);
+        }
+
+        // 1. 같은 부품이 여러 줄로 왔으면 수량을 합친다 (순서는 화면에서 고른 순서 유지)
+        Map<Long, Integer> qtyByModel = new LinkedHashMap<>();
+        for (CompletePcCreateRequestDTO.PartItem part : dto.parts()) {
+            qtyByModel.merge(part.modelId(), part.quantity(), Integer::sum);
+        }
+
+        // 2. 등록 당시 판매 시세 (한 번에 조회)
+        Map<Long, Integer> sellByModel = marketPriceRepository
+                .findByModelIdIn(qtyByModel.keySet()).stream()
+                .filter(p -> p.getSellPrice() != null)
+                .collect(Collectors.toMap(MarketPriceEntity::getModelId, MarketPriceEntity::getSellPrice));
+
+        // 3. 부품마다: 재고 확인 -> 차감 -> 출고 기록 -> 부품 구성 저장
+        //    모자란 부품은 바로 멈추지 않고 전부 모아서 한 번에 알려준다
+        List<String> shortages = new ArrayList<>();
+        String memo = "판매 PC #" + saved.getPcId() + " 조립";
+
+        for (Map.Entry<Long, Integer> e : qtyByModel.entrySet()) {
+            Long modelId = e.getKey();
+            int need = e.getValue();
+
+            ModelEntity model = modelRepository.findById(modelId)
+                    .orElseThrow(() -> new ModelNotFoundException("존재하지 않는 부품입니다. ID: " + modelId));
+
+            StockEntity stock = stockRepository.findByModelId(modelId).orElse(null);
+            int have = (stock == null) ? 0 : stock.getQuantity();
+
+            if (have < need) {
+                shortages.add(model.getModelName() + " (재고 " + have + "개, 필요 " + need + "개)");
+                continue;
+            }
+
+            stock.decrease(need);   // 변경 감지로 트랜잭션 끝날 때 UPDATE
+            inventoryHistoryRepository.save(InventoryHistoryEntity.ofOut(modelId, need, memo));
+            completePcPartRepository.save(
+                    new CompletePcPartEntity(saved.getPcId(), modelId, need, sellByModel.get(modelId)));
+        }
+
+        // 4. 하나라도 모자랐으면 전부 취소 (RuntimeException이라 @Transactional이 롤백한다)
+        if (!shortages.isEmpty()) {
+            throw new IllegalStateException(
+                    "재고가 부족해서 등록하지 못했습니다. (아무것도 저장되지 않았어요)\n- "
+                            + String.join("\n- ", shortages));
+        }
+
         return CompletePcResponseDTO.from(saved);
     }
 
+    // 수정: 이름, 스펙, 가격, 상태만 (부품 구성은 바꾸지 않는다)
     @Transactional
     @Override
     public CompletePcResponseDTO updatePc(Long pcId, CompletePcUpdateRequestDTO dto) {
@@ -62,6 +139,9 @@ public class CompletePcService implements ICompletePcService {
         return CompletePcResponseDTO.from(entity);
     }
 
+    // 삭제
+    // - 판매중(SALE)인 PC: 잘못 등록한 걸로 보고 부품 재고를 되돌린다 (입고 기록 남김)
+    // - 판매완료(SOLD_OUT)인 PC: 부품은 이미 팔려 나갔으니 재고를 되돌리지 않고 기록만 지운다
     @Transactional
     @Override
     public void deletePc(Long pcId) {
@@ -70,6 +150,48 @@ public class CompletePcService implements ICompletePcService {
                 .orElseThrow(() ->
                         new NoSuchElementException("삭제할 PC가 존재하지 않습니다. ID: " + pcId)
                 );
+
+        List<CompletePcPartEntity> parts = completePcPartRepository.findByPcId(pcId);
+
+        if (entity.getStatus() == PcStatus.SALE) {
+            String memo = "판매 PC #" + pcId + " 삭제로 재고 복구";
+            for (CompletePcPartEntity part : parts) {
+                StockEntity stock = stockRepository.findByModelId(part.getModelId())
+                        .orElseGet(() -> stockRepository.save(
+                                StockEntity.builder().modelId(part.getModelId()).build()));
+                stock.increase(part.getQuantity());
+                inventoryHistoryRepository.save(InventoryHistoryEntity.ofIn(
+                        part.getModelId(), part.getQuantity(), null, null, memo));
+            }
+        }
+
+        // 부품 구성 먼저 지우고 PC를 지운다 (외래키 때문에 순서가 중요)
+        completePcPartRepository.deleteAll(parts);
         completePcRepository.delete(entity);
+    }
+
+    // PC 등록 화면에서 고를 부품 목록: 이름 + 판매 시세 + 재고 (매입가는 안 보낸다)
+    @Override
+    public List<PcPartOptionDTO> getPartOptions() {
+
+        Map<Long, Integer> sellByModel = marketPriceRepository.findAll().stream()
+                .filter(p -> p.getSellPrice() != null)
+                .collect(Collectors.toMap(MarketPriceEntity::getModelId, MarketPriceEntity::getSellPrice));
+
+        Map<Long, Integer> stockByModel = stockRepository.findAll().stream()
+                .collect(Collectors.toMap(StockEntity::getModelId, StockEntity::getQuantity));
+
+        return modelRepository.findAll().stream()
+                .map(m -> new PcPartOptionDTO(
+                        m.getModelId(),
+                        m.getItemType(),
+                        m.getManufacturer(),
+                        m.getSeries(),
+                        m.getGeneration(),
+                        m.getModelName(),
+                        sellByModel.get(m.getModelId()),
+                        stockByModel.getOrDefault(m.getModelId(), 0)
+                ))
+                .toList();
     }
 }

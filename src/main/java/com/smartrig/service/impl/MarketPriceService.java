@@ -2,6 +2,7 @@ package com.smartrig.service.impl;
 
 import com.smartrig.dto.MarketPriceResponseDTO;
 import com.smartrig.dto.MarketPriceUpdateRequestDTO;
+import com.smartrig.dto.MarketSellPriceRequestDTO;
 import com.smartrig.dto.MarketTotalRequestDTO;
 import com.smartrig.dto.MarketTotalResponseDTO;
 import com.smartrig.repository.MarketPriceRepository;
@@ -56,6 +57,21 @@ public class MarketPriceService implements IMarketPriceService {
                 .orElseGet(() -> marketPriceRepository.save(new MarketPriceEntity(modelId)));
 
         entity.changePrices(dto.price(), dto.sellPrice());
+        return MarketPriceResponseDTO.from(entity);
+    }
+
+    @Transactional
+    @Override
+    public MarketPriceResponseDTO saveSellPrice(Long modelId, MarketSellPriceRequestDTO dto) {
+        if (!modelRepository.existsById(modelId)) {
+            throw new NoSuchElementException("존재하지 않는 부품입니다. ID: " + modelId);
+        }
+
+        MarketPriceEntity entity = marketPriceRepository.findByModelId(modelId)
+                .orElseGet(() -> marketPriceRepository.save(new MarketPriceEntity(modelId)));
+
+        // 판매 시세만 바꾼다. 매입 시세(price)는 그대로 남는다.
+        entity.changeSellPrice(dto.sellPrice());
         return MarketPriceResponseDTO.from(entity);
     }
 

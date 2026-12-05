@@ -33,6 +33,11 @@ public class MarketPriceEntity extends BaseEntity {
         this.modelId = modelId;
     }
 
+    // 판매 시세만 바꾼다 (PC 등록 화면에서 바로 입력할 때. 매입 시세는 그대로)
+    public void changeSellPrice(Integer sellPrice) {
+        this.sellPrice = sellPrice;
+    }
+
     // 매입/판매 시세를 한 번에 바꾼다 (null이면 "미입력"으로 비움)
     public void changePrices(Integer price, Integer sellPrice) {
         this.price = price;

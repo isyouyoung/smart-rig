@@ -29,15 +29,56 @@
 
 <div id="pcForm" style="display:none">
     <h3 id="pcFormTitle">PC 등록</h3>
-    <input type="text" id="pcName" placeholder="이름 (예: i5-2500 사무용 PC)" maxlength="100">
-    <textarea id="pcSpecs" placeholder="스펙 (예: i5-2500 / DDR3 8GB / SSD 120GB)"></textarea>
-    <input type="number" id="pcPrice" placeholder="가격 (원)" min="0">
+
+    <!-- 임시저장 불러옴 안내 -->
+    <p id="pcDraftNotice" class="pc-draft" style="display:none"></p>
+
+    <input type="text" id="pcName" placeholder="이름 (예: G1840 사무용 PC)" maxlength="100">
+
+    <!-- 등록할 때만: 부품 고르기 (pc.js가 12줄을 채운다) -->
+    <!-- 판매 시세만 보여준다. 매입가는 이 화면에 나오지 않는다. -->
+    <div id="partSection" class="pc-part-section">
+        <table class="pc-part-table">
+            <thead>
+            <tr>
+                <th>부품</th>
+                <th>선택 (입력하면 검색)</th>
+                <th>수량</th>
+                <th>재고</th>
+                <th>판매 시세</th>
+                <th>소계</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="partRows"></tbody>
+        </table>
+
+        <div class="pc-sum">
+            <span class="pc-sum-label">추천 판매가 (판매 시세 합계)</span>
+            <strong id="recommendTotal" class="pc-sum-value">0원</strong>
+            <span id="recommendNotice" class="pc-sum-notice"></span>
+            <button type="button" id="btnUseRecommend" class="pc-mini-btn">판매가에 넣기</button>
+        </div>
+    </div>
+
+    <!-- 수정할 때만 보이는 안내 -->
+    <p id="editPartNotice" class="pc-edit-notice" style="display:none">
+        부품 구성은 수정할 수 없어요. 부품을 바꾸려면 삭제 후 다시 등록해 주세요. (판매중인 PC를 삭제하면 부품 재고가 돌아와요)
+    </p>
+
+    <textarea id="pcSpecs" placeholder="스펙 (부품을 고르면 자동으로 채워져요. 직접 고쳐도 돼요)"></textarea>
+    <button type="button" id="btnAutoSpecs" class="pc-mini-btn pc-auto-specs">스펙 다시 자동 작성</button>
+
+    <input type="number" id="pcPrice" placeholder="판매가 (원)" min="0">
     <select id="pcStatus">
         <option value="SALE">판매중</option>
         <option value="SOLD_OUT">판매완료</option>
     </select>
     <button type="button" id="btnSavePc">저장</button>
     <button type="button" id="btnCancelPc">취소</button>
+
+    <!-- 판매가와 추천가 차이 -->
+    <p id="priceDiff" class="pc-price-diff"></p>
 </div>
 
 <table id="pcTable">
