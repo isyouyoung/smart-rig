@@ -101,6 +101,72 @@
     outline-offset: 2px;
 }
 
+/* ===== 세부 분류 버튼 ===== */
+.cpu-page .price-subfilters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.cpu-page .price-subfilters:empty {
+    display: none;
+}
+
+.cpu-page .sub-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.cpu-page .sub-label {
+    min-width: 64px;
+    color: var(--sub);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.cpu-page .sub-chip {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.cpu-page .sub-chip:hover {
+    border-color: var(--pcb);
+}
+
+.cpu-page .sub-chip.active {
+    border-color: var(--pcb);
+    background: var(--pcb);
+    color: #fff;
+}
+
+.cpu-page .sub-chip:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+/* 부품 이름 앞 세대 표시: [3세대] */
+.cpu-page .price-gen {
+    display: inline-block;
+    min-width: 46px;
+    margin-right: 8px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #e3efe8;
+    color: var(--pcb);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: center;
+}
+
 /* 차익: 판매 - 매입 */
 .cpu-page .price-margin {
     color: var(--sub);
