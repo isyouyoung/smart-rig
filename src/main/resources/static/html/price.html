@@ -40,9 +40,15 @@
             <option value="MONITOR">모니터</option>
         </select>
         <input type="text" id="filterKeyword" placeholder="부품 이름 검색 (예: i5-7500)">
-        <label class="price-only">
-            <input type="checkbox" id="filterPriced"> 시세 입력한 것만 (매입 또는 판매)
-        </label>
+        <!-- 체크박스 2개를 위아래로. 둘은 반대 조건이라 하나를 켜면 다른 하나는 꺼진다 (price.js) -->
+        <div class="price-checks">
+            <label class="price-only">
+                <input type="checkbox" id="filterPriced"> 시세 입력한 것만 (매입 또는 판매)
+            </label>
+            <label class="price-only">
+                <input type="checkbox" id="filterUnpriced"> 시세 입력 안 한 것만 (매입·판매 둘 다 비어 있음)
+            </label>
+        </div>
     </div>
 
     <table id="priceTable">

@@ -23,6 +23,13 @@
     min-width: 200px;
 }
 
+/* 체크박스 2개 위아래로 */
+.cpu-page .price-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
 .cpu-page .price-only {
     color: var(--sub);
     font-size: 0.9rem;

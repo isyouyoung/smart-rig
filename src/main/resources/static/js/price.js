@@ -22,7 +22,16 @@ $(function () {
 
     $("#filterType").on("change", renderPriceList);
     $("#filterKeyword").on("input", renderPriceList);
-    $("#filterPriced").on("change", renderPriceList);
+    // "입력한 것만" / "입력 안 한 것만"은 반대 조건이라 둘 다 켜면 항상 0개
+    // -> 하나를 켜면 다른 하나는 자동으로 끈다
+    $("#filterPriced").on("change", function () {
+        if (this.checked) $("#filterUnpriced").prop("checked", false);
+        renderPriceList();
+    });
+    $("#filterUnpriced").on("change", function () {
+        if (this.checked) $("#filterPriced").prop("checked", false);
+        renderPriceList();
+    });
 
     // 저장 버튼 (표가 다시 그려져도 동작하도록 위임)
     $("#priceList").on("click", ".price-save-btn", function () {
@@ -69,6 +78,7 @@ function renderPriceList() {
     const type = $("#filterType").val();
     const keyword = $("#filterKeyword").val().trim().toLowerCase();
     const pricedOnly = $("#filterPriced").is(":checked");
+    const unpricedOnly = $("#filterUnpriced").is(":checked");
 
     const $tbody = $("#priceList");
     $tbody.empty();
@@ -77,6 +87,7 @@ function renderPriceList() {
         if (type && m.itemType !== type) return false;
         if (keyword && m.modelName.toLowerCase().indexOf(keyword) === -1) return false;
         if (pricedOnly && !hasAnyPrice(m.modelId)) return false;
+        if (unpricedOnly && hasAnyPrice(m.modelId)) return false;
         return true;
     });
 
