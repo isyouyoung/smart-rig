@@ -9,6 +9,7 @@ public record PcPartOptionDTO(
         String series,
         String generation,
         String modelName,
+        String socket,       // CPU·메인보드 소켓 (예: LGA1155). 호환 부품만 보여주는 데 쓴다. 다른 부품은 null
         Integer sellPrice,   // 판매 시세 (없으면 null)
         Integer stock        // 현재 재고 (재고 행이 없으면 0)
 ) {

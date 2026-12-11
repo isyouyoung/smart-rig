@@ -53,6 +53,9 @@
             <tbody id="partRows"></tbody>
         </table>
 
+        <!-- 지금 어떤 기준으로 부품 목록을 거르는지 (CPU·보드를 고르면 pc.js가 바꿔 준다) -->
+        <p id="compatHint" class="pc-compat-hint"></p>
+
         <div class="pc-sum">
             <span class="pc-sum-label">추천 판매가 (판매 시세 합계)</span>
             <strong id="recommendTotal" class="pc-sum-value">0원</strong>
@@ -72,7 +75,6 @@
     <input type="number" id="pcPrice" placeholder="판매가 (원)" min="0">
     <select id="pcStatus">
         <option value="SALE">판매중</option>
-        <option value="RESERVED">예약중</option>
         <option value="SOLD_OUT">판매완료</option>
     </select>
     <button type="button" id="btnSavePc">저장</button>

@@ -278,6 +278,16 @@
 .cpu-page .pc-muted { color: var(--sub); }
 .cpu-page .pc-unknown { color: #c0392b; font-size: 0.8rem; }
 
+/* 호환 안 되는 부품을 골랐을 때 (저장은 막지 않고 알려만 준다) */
+.cpu-page .pc-compat-warn { color: #b4631b; font-size: 0.8rem; }
+
+/* 표 아래: 지금 거르는 기준 안내 */
+.cpu-page .pc-compat-hint {
+    margin: 6px 0 0;
+    color: var(--sub);
+    font-size: 0.85rem;
+}
+
 .cpu-page .pc-sell-edit {
     display: flex;
     gap: 4px;

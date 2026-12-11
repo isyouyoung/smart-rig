@@ -202,6 +202,7 @@ public class CompletePcService implements ICompletePcService {
                         m.getSeries(),
                         m.getGeneration(),
                         m.getModelName(),
+                        m.getSocket(),
                         sellByModel.get(m.getModelId()),
                         stockByModel.getOrDefault(m.getModelId(), 0)
                 ))

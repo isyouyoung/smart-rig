@@ -31,6 +31,28 @@ const PART_TYPES = [
 
 const DRAFT_KEY = "smartrig.pcDraft";
 
+// ===== 호환 규칙 (CPU 소켓 기준) =====
+// CPU(또는 메인보드)를 고르면 그 소켓에 맞는 부품만 검색 목록에 보여준다.
+//   ram : 꽂을 수 있는 램 규격 (MODEL.generation 값과 같게)
+//   m2  : M.2 SSD(NVMe, M.2 SATA)를 보여줄지. 3·4세대 보드는 M.2 슬롯이 없다고 본다.
+// 여기 없는 소켓(예: 아직 안 넣은 AMD)은 거르지 않고 전부 보여준다.
+const SOCKET_RULES = {
+    "LGA1155":    { label: "인텔 2·3세대", ram: ["DDR3"], m2: false },
+    "LGA1150":    { label: "인텔 4·5세대", ram: ["DDR3"], m2: false },
+    "LGA1151":    { label: "인텔 6·7세대", ram: ["DDR4"], m2: true },
+    "LGA1151-v2": { label: "인텔 8·9세대", ram: ["DDR4"], m2: true },
+    "LGA1200":    { label: "인텔 10·11세대", ram: ["DDR4"], m2: true },
+    "LGA1700":    { label: "인텔 12~14세대", ram: ["DDR4", "DDR5"], m2: true },
+    "AM4":        { label: "AMD AM4", ram: ["DDR4"], m2: true },
+    "AM5":        { label: "AMD AM5", ram: ["DDR5"], m2: true }
+};
+
+// 호환 규칙에 영향을 받는 줄 (CPU·보드를 바꾸면 이 줄들의 검색 목록을 다시 채운다)
+const COMPAT_TYPES = ["CPU", "BOARD", "RAM", "SSD"];
+
+// 마지막으로 검색 목록을 채운 기준 ("CPU소켓|보드소켓"). 바뀌었을 때만 다시 채운다
+let lastCompatKey = null;
+
 let optionsById = {};      // modelId -> { modelId, itemType, modelName, sellPrice, stock }
 let optionsByType = {};    // itemType -> [옵션...]
 let optionsLoaded = false;
@@ -222,7 +244,8 @@ function buildPartRows() {
                 .attr("list", listId)
                 .attr("placeholder", p.label + " 이름 입력 (없으면 비움)"))
             .append($("<datalist>").attr("id", listId))
-            .append($('<div class="pc-unknown">')));
+            .append($('<div class="pc-unknown">'))
+            .append($('<div class="pc-compat-warn">')));
         $tr.append($("<td>").append($('<input type="number" class="pc-part-qty" min="1" value="1">')));
         $tr.append($('<td class="num pc-stock">'));
         $tr.append($('<td class="num pc-sell">'));
@@ -260,13 +283,12 @@ function loadPartOptions(done) {
     });
 }
 
-// 검색 목록 채우기: 재고 있는 것 먼저, 그다음 이름순
+// 검색 목록 채우기: 재고 있는 것 + 고른 CPU(보드)와 호환되는 것만, 이름순
+// (재고 없는 부품은 어차피 등록할 때 재고 부족으로 막히니까 목록에서 뺀다)
 function fillDatalist(type) {
-    const list = (optionsByType[type] || []).slice().sort(function (a, b) {
-        const sa = a.stock > 0 ? 0 : 1;
-        const sb = b.stock > 0 ? 0 : 1;
-        return (sa - sb) || a.modelName.localeCompare(b.modelName);
-    });
+    const list = (optionsByType[type] || [])
+        .filter(function (o) { return o.stock > 0 && isCompatible(type, o); })
+        .sort(function (a, b) { return a.modelName.localeCompare(b.modelName); });
     const $dl = $("#dl-" + type).empty();
     list.forEach(function (o) {
         const sell = (o.sellPrice == null) ? "판매 시세 없음" : "판매 " + o.sellPrice.toLocaleString("ko-KR") + "원";
@@ -294,6 +316,9 @@ function refreshRow($tr) {
     const typed = $tr.find(".pc-part-input").val().trim();
 
     $tr.find(".pc-unknown").text(!o && typed ? "목록에 없는 이름이에요. 목록에서 골라 주세요." : "");
+
+    // 호환 경고: 저장을 막지는 않고 알려만 준다 (M.2 슬롯 있는 4세대 보드 같은 예외도 있으니까)
+    $tr.find(".pc-compat-warn").text(o && !isCompatible(type, o) ? compatWarning(type) : "");
 
     const $stock = $tr.find(".pc-stock").empty();
     const $sell = $tr.find(".pc-sell").empty();
@@ -388,8 +413,94 @@ function buildSpecs() {
     }).join(" / ");
 }
 
-// 부품이 바뀔 때마다: 합계, 스펙(직접 안 고쳤으면), 판매가 차이, 임시저장
+// ===== 호환 =====
+
+// 고른 부품 옵션 (없으면 null)
+function pickedOption(type) {
+    const pick = picks[type];
+    return (pick && pick.modelId) ? (optionsById[pick.modelId] || null) : null;
+}
+
+// 이 줄을 거를 때 쓸 소켓
+//   CPU 줄  -> 고른 보드의 소켓 (보드를 먼저 골랐을 때)
+//   보드 줄 -> 고른 CPU의 소켓
+//   램·SSD  -> CPU 소켓, CPU를 안 골랐으면 보드 소켓
+function contextSocket(type) {
+    const cpu = pickedOption("CPU");
+    const board = pickedOption("BOARD");
+    const cpuSocket = cpu ? cpu.socket : null;
+    const boardSocket = board ? board.socket : null;
+
+    if (type === "CPU") return boardSocket;
+    if (type === "BOARD") return cpuSocket;
+    return cpuSocket || boardSocket;
+}
+
+// M.2 SSD인지 (NVMe, M.2 SATA). 종류 칸이나 이름에 써 있는 걸로 판단
+function isM2(o) {
+    return /nvme|m\.2/i.test((o.generation || "") + " " + o.modelName);
+}
+
+// 이 부품이 지금 고른 CPU(보드)와 맞는지. 기준이 없으면(아무것도 안 골랐으면) 전부 OK
+function isCompatible(type, o) {
+    if (COMPAT_TYPES.indexOf(type) === -1) return true;
+
+    const socket = contextSocket(type);
+    if (!socket) return true;
+
+    if (type === "CPU" || type === "BOARD") {
+        return !o.socket || o.socket === socket;   // 소켓이 비어 있는 부품은 판단 못 하니 보여준다
+    }
+
+    const rule = SOCKET_RULES[socket];
+    if (!rule) return true;   // 규칙 없는 소켓은 거르지 않음
+
+    if (type === "RAM") return rule.ram.indexOf(o.generation) !== -1;
+    if (type === "SSD") return rule.m2 || !isM2(o);
+    return true;
+}
+
+// 맞지 않는 부품을 직접 입력해서 골랐을 때 보여줄 경고
+function compatWarning(type) {
+    const socket = contextSocket(type);
+    const rule = SOCKET_RULES[socket];
+    const base = socket + (rule ? " (" + rule.label + ")" : "");
+
+    if (type === "CPU") return "고른 메인보드(" + base + ")와 소켓이 달라요.";
+    if (type === "BOARD") return "고른 CPU(" + base + ")와 소켓이 달라요.";
+    if (type === "RAM") return base + "은(는) " + rule.ram.join("/") + "만 꽂을 수 있어요.";
+    if (type === "SSD") return base + "은(는) M.2 슬롯이 없어요. SATA SSD를 골라 주세요.";
+    return "";
+}
+
+// CPU·보드가 바뀌었으면 호환 줄들의 검색 목록을 다시 채우고, 경고·안내도 다시 그린다
+function updateCompat() {
+    const cpu = pickedOption("CPU");
+    const board = pickedOption("BOARD");
+    const key = (cpu ? cpu.socket : "") + "|" + (board ? board.socket : "");
+
+    if (key !== lastCompatKey) {
+        lastCompatKey = key;
+        COMPAT_TYPES.forEach(fillDatalist);
+        refreshAllRows();
+    }
+
+    // 표 아래 안내: 지금 무슨 기준으로 거르고 있는지
+    const socket = contextSocket("RAM");
+    const rule = SOCKET_RULES[socket];
+    let hint = "재고 있는 부품만 목록에 나와요.";
+    if (socket && rule) {
+        hint = socket + " (" + rule.label + ") 기준: 맞는 CPU·보드, " + rule.ram.join("/") + " 램, "
+            + (rule.m2 ? "SSD 전부" : "SATA SSD만") + " 목록에 나와요. (재고 있는 것만)";
+    } else if (socket) {
+        hint = socket + " 기준: 같은 소켓의 CPU·보드만 걸러요. (재고 있는 것만)";
+    }
+    $("#compatHint").text(hint);
+}
+
+// 부품이 바뀔 때마다: 호환 목록, 합계, 스펙(직접 안 고쳤으면), 판매가 차이, 임시저장
 function afterPartsChanged() {
+    updateCompat();
     const r = recommendTotal();
     $("#recommendTotal").text(r.total.toLocaleString("ko-KR") + "원");
     $("#recommendNotice").text(r.missing > 0 ? "판매 시세가 없는 부품 " + r.missing + "개는 빠졌어요" : "");
