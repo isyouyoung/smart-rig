@@ -55,8 +55,22 @@ $(document).ready(function () {
         );
     });
 
-    // 대시보드 최근 입출고 불러오기 (페이지 열리자마자 1번)
+    // 대시보드: 부품 입출고(기본 탭) + 판매 PC 개수(탭 옆 숫자) 불러오기 (페이지 열리자마자 1번)
     loadRecentHistory();
+    loadPcStatusList();
+
+    // 대시보드 탭 클릭: 부품 입출고 <-> 판매중 / 예약중 / 판매완료
+    $(".dash-tab").on("click", function () {
+        currentTab = $(this).data("tab");
+        $(".dash-tab").removeClass("active");
+        $(this).addClass("active");
+
+        if (currentTab === "PARTS") {
+            loadRecentHistory();
+        } else {
+            loadPcStatusList();   // 누를 때마다 새로 받아서 최신 상태로
+        }
+    });
 
 
     // 재고 빠른 조회: 입력할 때마다 바로 검색 (버튼, Enter 필요 없음)
@@ -210,7 +224,11 @@ function startTokenTimer(remainSec) {
 
 // ===== 대시보드: 최근 입출고 =====
 
-// 서버에서 최근 입출고 10줄을 받아 목록을 그린다 (PC 조립은 1대 = 1줄, 클릭하면 부품 펼침)
+// 지금 보고 있는 탭: PARTS(부품 입출고) / SALE / RESERVED / SOLD_OUT
+let currentTab = "PARTS";
+
+// 서버에서 최근 "부품" 입출고 10줄을 받아 목록을 그린다
+// (판매 PC 조립/삭제 기록은 서버에서 빼고 보내준다. 판매 PC는 옆 탭에서 본다)
 function loadRecentHistory() {
 
     const $ul = $("#recentHistory");
@@ -222,23 +240,27 @@ function loadRecentHistory() {
     }).then(
         function (list) {
 
+            // 응답이 오는 사이에 다른 탭으로 옮겼으면 그리지 않는다
+            if (currentTab !== "PARTS") {
+                return;
+            }
+
             $ul.empty();
-            unlockDashHeight($ul.closest(".dash-card"));   // 다시 그릴 땐 펼친 것도 없으니 고정 풀기
 
             if (list.length === 0) {
-                $ul.append('<li class="recent-empty">아직 입출고 기록이 없습니다.</li>');
+                $ul.append('<li class="recent-empty">아직 부품 입출고 기록이 없습니다.</li>');
                 return;
             }
 
             list.forEach(function (item) {
-                if (item.kind === "PART") {
-                    $ul.append(makePartLine(item));
-                } else {
-                    $ul.append(makePcLine(item));
-                }
+                $ul.append(makePartLine(item));
             });
         },
         function (xhr) {
+
+            if (currentTab !== "PARTS") {
+                return;
+            }
 
             // 페이지가 열리자마자 alert가 뜨면 귀찮으니까 카드 안에 글자로만 안내한다
             $ul.empty();
@@ -281,99 +303,100 @@ function makePartLine(h) {
     return $li;
 }
 
-// PC 1대 줄: [판매중] 완본체 제작 · i5-2500 사무용 PC ▸ 부품 6개  11/29 22:13
-// 클릭하면 아래에 부품 목록이 펼쳐진다
-function makePcLine(item) {
+// ===== 대시보드: 판매중 / 예약중 / 판매완료 탭 =====
 
-    const isBuild = item.kind === "PC_BUILD";
-    const pcLabel = item.pcName ? item.pcName : ("판매 PC #" + item.pcId);
+// 상태 -> 화면 글자, 뱃지 색(CSS 클래스)
+const PC_STATUS_LABEL = { SALE: "판매중", RESERVED: "예약중", SOLD_OUT: "판매완료" };
+const PC_STATUS_CLASS = { SALE: "recent-sale", RESERVED: "recent-reserved", SOLD_OUT: "recent-sold" };
 
-    // 뱃지: 조립 줄은 PC의 "지금" 상태, 삭제 줄은 "복구"
-    let badgeText;
-    let badgeClass;
-    if (!isBuild) {
-        badgeText = "복구";
-        badgeClass = "recent-in";
-    } else if (item.pcStatus === "SALE") {
-        badgeText = "판매중";
-        badgeClass = "recent-sale";
-    } else if (item.pcStatus === "SOLD_OUT") {
-        badgeText = "판매완료";
-        badgeClass = "recent-sold";
-    } else {
-        badgeText = "삭제됨";
-        badgeClass = "recent-sold";
-    }
+// 탭 하나에 보여줄 최대 대수 (판매완료는 계속 쌓이니까)
+const PC_TAB_LIMIT = 10;
 
-    // 줄 전체를 버튼으로 (키보드 Tab + Enter로도 펼칠 수 있게)
-    const $row = $('<button type="button" class="recent-row recent-toggle" aria-expanded="false">');
+// 판매 PC 전체를 받아서 탭 옆 숫자를 채우고, 지금 PC 탭이면 목록도 그린다
+// 판매 목록 화면과 같은 API(GET /api/v1/pcs, 누구나 볼 수 있음)를 그대로 쓴다
+function loadPcStatusList() {
 
-    $row.append($('<span class="recent-type">').addClass(badgeClass).text(badgeText));
-    $row.append(
-        $('<span class="recent-name">')
-            .text((isBuild ? "완본체 제작 · " : "PC 삭제 · ") + pcLabel)
-    );
-    $row.append(
-        $('<span class="recent-qty recent-count">')
-            .text("▸ 부품 " + item.parts.length + "개")
-    );
-    $row.append($('<span class="recent-time">').text(formatDateTime(item.regDt)));
+    $.ajax({
+        url: "/api/v1/pcs",
+        type: "GET",
+        dataType: "JSON"
+    }).then(
+        function (pcList) {
 
-    // 펼쳐질 부품 목록 (처음엔 숨김)
-    const $parts = $('<ul class="recent-parts">').hide();
-    const sign = isBuild ? "-" : "+";
+            // 탭 옆 숫자
+            $(".dash-tab").each(function () {
+                const tab = $(this).data("tab");
+                if (tab === "PARTS") {
+                    return;
+                }
+                const count = pcList.filter(function (pc) { return pc.status === tab; }).length;
+                $(this).find(".tab-count").text(count);
+            });
 
-    item.parts.forEach(function (p) {
-        $parts.append(
-            $("<li>")
-                .append($('<span class="recent-name">').text(p.modelName))
-                .append($('<span class="recent-qty">').text(sign + p.quantity))
-        );
-    });
-
-    $row.on("click", function () {
-        const open = $row.attr("aria-expanded") === "true";
-        const $card = $row.closest(".dash-card");
-
-        // 펼치기 직전: 대시보드 카드 높이를 지금 높이 그대로 고정한다
-        // -> 카드가 길어지지 않고 목록 안에서 스크롤된다 (오른쪽 부품 버튼도 안 늘어남)
-        if (!open && !$card.hasClass("height-locked")) {
-            $card.css("height", $card.height() + "px").addClass("height-locked");
+            if (currentTab !== "PARTS") {
+                renderPcTab(pcList, currentTab);
+            }
+        },
+        function (xhr) {
+            if (currentTab !== "PARTS") {
+                $("#recentHistory").empty().append(
+                    '<li class="recent-empty">판매 PC를 불러오지 못했습니다. (' + xhr.status + ')</li>');
+            }
         }
-
-        $row.attr("aria-expanded", open ? "false" : "true");
-        $row.find(".recent-count").text((open ? "▸" : "▾") + " 부품 " + item.parts.length + "개");
-
-        $parts.slideToggle(150, function () {
-            if (!open) {
-                // 펼친 부품 목록이 안 보이면 거기까지 목록을 스크롤
-                this.scrollIntoView({ block: "nearest", behavior: "smooth" });
-                return;
-            }
-            // 전부 접혔으면 고정 풀기 (원래대로 양쪽 높이 맞추기)
-            if ($card.find('.recent-toggle[aria-expanded="true"]').length === 0) {
-                unlockDashHeight($card);
-            }
-        });
-    });
-
-    const ids = item.parts.map(function (p) { return p.historyId; });
-    const what = (isBuild ? "완본체 제작 · " : "PC 삭제 · ") + pcLabel;
-
-    return $('<li class="recent-pc">')
-        .append(
-            $('<div class="recent-line">').append($row).append(
-                makeDeleteButton(ids,
-                    "이 줄의 기록 " + ids.length + "건을 지울까요?\n\n" + what
-                    + (isBuild ? "\n\n(판매 목록의 PC는 그대로 남아요)" : ""))
-            )
-        )
-        .append($parts);
+    );
 }
 
-// 대시보드 카드 높이 고정 풀기
-function unlockDashHeight($card) {
-    $card.css("height", "").removeClass("height-locked");
+// 상태 하나의 PC 목록 그리기
+// 판매완료: 판매완료로 바꾼 날(upd_dt) 최신순 / 판매중·예약중: 등록일(reg_dt) 최신순
+function renderPcTab(pcList, status) {
+
+    const $ul = $("#recentHistory").empty();
+    const isSold = status === "SOLD_OUT";
+    const dateOf = function (pc) { return (isSold ? pc.updDt : pc.regDt) || ""; };
+
+    const list = pcList
+        .filter(function (pc) { return pc.status === status; })
+        .sort(function (a, b) { return dateOf(b).localeCompare(dateOf(a)); });   // "2026-12-09T.." 글자 비교 = 날짜 비교
+
+    if (list.length === 0) {
+        $ul.append($('<li class="recent-empty">').text(PC_STATUS_LABEL[status] + "인 PC가 없습니다."));
+        return;
+    }
+
+    list.slice(0, PC_TAB_LIMIT).forEach(function (pc) {
+        $ul.append(makePcStatusLine(pc, isSold));
+    });
+
+    if (list.length > PC_TAB_LIMIT) {
+        $ul.append(
+            $('<li class="recent-empty">')
+                .text("외 " + (list.length - PC_TAB_LIMIT) + "대 더 있어요. 전체는 [판매 목록]에서 볼 수 있어요.")
+        );
+    }
+}
+
+// PC 1대 줄: [판매완료] 삼성 i7 사무용 PC ...... 136,000원  판매 12/08 17:46
+// 누르면 판매 목록 화면으로 간다
+function makePcStatusLine(pc, isSold) {
+
+    const $row = $('<button type="button" class="recent-row recent-pc-link" title="판매 목록에서 보기">')
+        .on("click", function () {
+            location.href = "/html/pc.html";
+        });
+
+    $row.append(
+        $('<span class="recent-type">')
+            .addClass(PC_STATUS_CLASS[pc.status])
+            .text(PC_STATUS_LABEL[pc.status] || pc.status)
+    );
+    $row.append($('<span class="recent-name">').text(pc.name));
+    $row.append($('<span class="recent-qty">').text(pc.price.toLocaleString("ko-KR") + "원"));
+    $row.append(
+        $('<span class="recent-time">')
+            .text((isSold ? "판매 " : "등록 ") + formatDateTime(isSold ? pc.updDt : pc.regDt))
+    );
+
+    return $("<li>").append($('<div class="recent-line">').append($row));
 }
 
 // 줄 오른쪽 ✕ 버튼: 입출고 기록 삭제

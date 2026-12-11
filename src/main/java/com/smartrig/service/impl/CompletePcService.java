@@ -140,7 +140,7 @@ public class CompletePcService implements ICompletePcService {
     }
 
     // 삭제
-    // - 판매중(SALE)인 PC: 잘못 등록한 걸로 보고 부품 재고를 되돌린다 (입고 기록 남김)
+    // - 판매중(SALE)·예약중(RESERVED)인 PC: 부품이 아직 PC 안에 있으니 부품 재고를 되돌린다 (입고 기록 남김)
     // - 판매완료(SOLD_OUT)인 PC: 부품은 이미 팔려 나갔으니 재고를 되돌리지 않고 기록만 지운다
     @Transactional
     @Override
@@ -153,7 +153,8 @@ public class CompletePcService implements ICompletePcService {
 
         List<CompletePcPartEntity> parts = completePcPartRepository.findByPcId(pcId);
 
-        if (entity.getStatus() == PcStatus.SALE) {
+        // 판매완료만 아니면(판매중, 예약중) 재고 복구
+        if (entity.getStatus() != PcStatus.SOLD_OUT) {
             String memo = "판매 PC #" + pcId + " 삭제로 재고 복구";
             for (CompletePcPartEntity part : parts) {
                 StockEntity stock = stockRepository.findByModelId(part.getModelId())

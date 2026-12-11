@@ -591,6 +591,9 @@ function loadPcList() {
     });
 }
 
+// 상태 -> 표에 보일 글자
+const PC_STATUS_TEXT = { SALE: "판매중", RESERVED: "예약중", SOLD_OUT: "판매완료" };
+
 // 받아온 목록으로 표 채우기
 function renderPcList(pcList) {
     const $tbody = $("#pcList");
@@ -608,7 +611,7 @@ function renderPcList(pcList) {
         $row.append($("<td>").text(pc.name));
         $row.append($("<td>").text(pc.specs));
         $row.append($("<td>").text(pc.price.toLocaleString("ko-KR") + "원"));
-        $row.append($("<td>").text(pc.status === "SALE" ? "판매중" : "판매완료"));
+        $row.append($("<td>").text(PC_STATUS_TEXT[pc.status] || pc.status));
 
         // 관리 칸: 관리자만 수정/삭제 버튼 (PC 정보를 버튼에 담아둔다)
         if (isAdmin) {
@@ -621,6 +624,8 @@ function renderPcList(pcList) {
 
         if (pc.status === "SOLD_OUT") {
             $row.addClass("sold-out");
+        } else if (pc.status === "RESERVED") {
+            $row.addClass("reserved");
         }
 
         $tbody.append($row);
@@ -631,8 +636,9 @@ function renderPcList(pcList) {
 function deletePc($btn) {
     const pc = $btn.data("pc");
 
-    const stockNote = (pc.status === "SALE")
-        ? "\n\n판매중인 PC라서, 이 PC에 들어간 부품 재고가 다시 돌아와요."
+    // 판매중·예약중은 부품이 아직 PC 안에 있으니 재고가 돌아온다 (서버 CompletePcService.deletePc와 같은 기준)
+    const stockNote = (pc.status !== "SOLD_OUT")
+        ? "\n\n" + PC_STATUS_TEXT[pc.status] + "인 PC라서, 이 PC에 들어간 부품 재고가 다시 돌아와요."
         : "\n\n판매완료된 PC라서 부품 재고는 돌아오지 않아요. (기록만 지워져요)";
 
     if (!confirm("[" + pc.name + "]\n정말 삭제할까요? 삭제하면 되돌릴 수 없습니다." + stockNote)) {

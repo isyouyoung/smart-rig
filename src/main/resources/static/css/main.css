@@ -391,6 +391,57 @@
     color: var(--sub);
 }
 
+/* 예약중: 판매중(초록)과 헷갈리지 않게 구리색 */
+.main-page .recent-reserved {
+    background: var(--copper);
+    color: #fff;
+}
+
+/* 대시보드 탭: 부품 입출고 / 판매중 / 예약중 / 판매완료 */
+.main-page .dash-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+}
+
+.main-page .dash-tab {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sub);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.main-page .dash-tab:hover {
+    border-color: var(--pcb);
+    color: var(--pcb);
+}
+
+.main-page .dash-tab.active {
+    border-color: var(--pcb);
+    background: var(--pcb);
+    color: #fff;
+}
+
+.main-page .dash-tab:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+/* 탭 옆 숫자 (판매중 3) */
+.main-page .tab-count {
+    font-weight: 700;
+}
+
+.main-page .tab-count:empty {
+    display: none;
+}
+
 /* 이름이 길면 ... 으로 자른다 */
 .main-page .recent-name {
     flex: 1;

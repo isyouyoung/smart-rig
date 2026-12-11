@@ -56,8 +56,14 @@
         <h2>Dashboard</h2>
         <div class="dash-grid">
             <!-- 최근 입출고: 목록이라 한 줄을 통째로 쓴다 (dash-card-wide) -->
+            <!-- 탭: 부품 입출고(기본) / 판매중 / 예약중 / 판매완료. 누르면 아래 목록이 바뀐다 (index.js) -->
             <div class="dash-card dash-card-wide">
-                <span class="dash-label">최근 입출고</span>
+                <div class="dash-tabs" role="tablist">
+                    <button type="button" class="dash-tab active" data-tab="PARTS" role="tab">부품 입출고</button>
+                    <button type="button" class="dash-tab" data-tab="SALE" role="tab">판매중 <span class="tab-count"></span></button>
+                    <button type="button" class="dash-tab" data-tab="RESERVED" role="tab">예약중 <span class="tab-count"></span></button>
+                    <button type="button" class="dash-tab" data-tab="SOLD_OUT" role="tab">판매완료 <span class="tab-count"></span></button>
+                </div>
                 <ul id="recentHistory" class="recent-list">
                     <li class="recent-empty">불러오는 중...</li>
                 </ul>

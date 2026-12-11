@@ -145,6 +145,11 @@
     text-decoration: line-through;
 }
 
+/* 예약중 줄: 상태 글자만 구리색으로 (판매중 초록과 구분) */
+.cpu-page #pcTable tr.reserved td:nth-child(4) {
+    color: #b4631b;
+}
+
 @media (max-width: 640px) {
     .cpu-page #pcForm {
         grid-template-columns: 1fr 1fr;
