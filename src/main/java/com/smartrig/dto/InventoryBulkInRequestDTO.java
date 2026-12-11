@@ -24,7 +24,12 @@ public record InventoryBulkInRequestDTO(
 
         // 메모 (예: "본체 통매입 - 홍길동"). 모든 줄에 똑같이 들어간다.
         @Size(max = 500, message = "메모는 500자 이하로 입력해 주세요.")
-        String memo
+        String memo,
+
+        // 계좌에서 빠져나갈 금액 (확인창에서 정함. 기본값은 매입가 합계, 고칠 수 있음)
+        // 비우거나 0이면 계좌는 건드리지 않는다
+        @PositiveOrZero(message = "계좌에서 빠질 금액은 0원 이상이어야 합니다.")
+        Integer accountAmount
 
 ) {
 

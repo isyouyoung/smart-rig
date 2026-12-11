@@ -19,6 +19,7 @@ import com.smartrig.repository.entity.ModelEntity;
 import com.smartrig.repository.entity.PcStatus;
 import com.smartrig.repository.entity.StockEntity;
 import com.smartrig.service.ICompletePcService;
+import com.smartrig.service.ILedgerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,7 @@ public class CompletePcService implements ICompletePcService {
     private final StockRepository stockRepository;
     private final InventoryHistoryRepository inventoryHistoryRepository;
     private final MarketPriceRepository marketPriceRepository;
+    private final ILedgerService ledgerService;   // 판매완료/환불/가격 수정 -> 계좌 장부 자동 기록
 
     @Override
     public List<CompletePcResponseDTO> getPcList() {
@@ -68,6 +70,9 @@ public class CompletePcService implements ICompletePcService {
         }
 
         CompletePcEntity saved = completePcRepository.save(entity);
+
+        // 처음부터 판매완료로 등록했으면 계좌에 바로 입금 (판매중이면 아무것도 안 함)
+        ledgerService.syncPcSale(saved);
 
         // 부품 없이 보냈으면 예전처럼 PC 정보만 저장하고 끝
         if (dto.parts() == null || dto.parts().isEmpty()) {
@@ -135,6 +140,12 @@ public class CompletePcService implements ICompletePcService {
         entity.update(dto.name(), dto.specs(), dto.price());
         entity.changeStatus(dto.status());
 
+        // 계좌 장부 맞추기 (같은 트랜잭션이라 수정이 실패하면 장부 기록도 같이 취소)
+        //   판매중 -> 판매완료 : 판매가 입금
+        //   판매완료 -> 판매중/예약중 : 받은 돈 출금 (환불)
+        //   판매완료인 채로 가격 수정 : 차액만큼 정정
+        ledgerService.syncPcSale(entity);
+
         // 변경 감지(Dirty Checking)로 트랜잭션이 끝날 때 UPDATE가 자동 실행된다.
         return CompletePcResponseDTO.from(entity);
     }
@@ -142,6 +153,7 @@ public class CompletePcService implements ICompletePcService {
     // 삭제
     // - 판매중(SALE)·예약중(RESERVED)인 PC: 부품이 아직 PC 안에 있으니 부품 재고를 되돌린다 (입고 기록 남김)
     // - 판매완료(SOLD_OUT)인 PC: 부품은 이미 팔려 나갔으니 재고를 되돌리지 않고 기록만 지운다
+    //   (받은 돈은 실제로 받은 돈이라 계좌 장부는 건드리지 않는다)
     @Transactional
     @Override
     public void deletePc(Long pcId) {

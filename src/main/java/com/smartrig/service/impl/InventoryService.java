@@ -15,6 +15,7 @@ import com.smartrig.repository.entity.InventoryHistoryEntity;
 import com.smartrig.repository.entity.ModelEntity;
 import com.smartrig.repository.entity.StockEntity;
 import com.smartrig.service.IInventoryService;
+import com.smartrig.service.ILedgerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class InventoryService implements IInventoryService {
     private final ModelRepository modelRepository;
     private final StockRepository stockRepository;
     private final InventoryHistoryRepository inventoryHistoryRepository;
+    private final ILedgerService ledgerService;   // 매입부품 등록 -> 계좌에서 출금
 
     // 판매 PC가 남기는 기록 메모의 앞부분 (CompletePcService에서 이 모양으로 저장한다)
     //   "판매 PC #5 조립"            -> 조립할 때 부품 출고
@@ -108,6 +110,14 @@ public class InventoryService implements IInventoryService {
             if (item.unitPrice() != null) {
                 totalPrice += item.unitPrice() * item.quantity();
             }
+        }
+
+        // 계좌 장부: 화면 확인창에서 정한 금액만큼 출금 (매입가 합계가 기본값, 고칠 수 있음)
+        // 같은 트랜잭션 -> 입고가 실패하면 출금 기록도 같이 취소된다
+        // 금액을 안 보냈거나 0이면 계좌는 그대로
+        // (부품 화면의 [입고] 버튼으로 1개씩 넣는 건 계좌에 반영하지 않는다)
+        if (dto.accountAmount() != null) {
+            ledgerService.recordPurchase(dto.accountAmount(), dto.items().size(), dto.memo());
         }
 
         return new InventoryBulkInResponseDTO(dto.items().size(), totalQuantity, totalPrice);

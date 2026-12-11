@@ -108,6 +108,11 @@ $(document).ready(function () {
         location.href = "/html/price.html";
     });
 
+    // 자산 관리 화면 이동 (관리자만, 들어가서 비밀번호 한 번 더)
+    $("#btnLedger").on("click", function () {
+        location.href = "/html/ledger.html";
+    });
+
     // 매입부품 등록 화면 이동 (관리자만)
     $("#btnStockIn").on("click", function () {
         location.href = "/html/stockin.html";

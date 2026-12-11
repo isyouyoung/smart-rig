@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>자산 관리</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/cpu.css">
+    <link rel="stylesheet" href="/css/ledger.css">
+</head>
+
+<body class="cpu-page">
+
+<main class="cpu-wrap">
+
+    <div class="cpu-header">
+        <button type="button" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 자산 관리</h1>
+    </div>
+
+    <!-- 1단계: 비밀번호 다시 입력 (맞아야 아래 내용이 보인다) -->
+    <section id="lockBox" class="ledger-lock">
+        <p>매매용 계좌는 비밀번호를 한 번 더 입력해야 볼 수 있어요.</p>
+        <form id="unlockForm" autocomplete="off">
+            <input type="password" id="ledgerPassword" placeholder="로그인 비밀번호" autocomplete="current-password">
+            <button type="submit" id="btnUnlock">열기</button>
+        </form>
+        <p id="lockMsg" class="ledger-lock-msg"></p>
+    </section>
+
+    <!-- 2단계: 잔액 + 직접 입출금 + 기록 (처음엔 숨김) -->
+    <section id="ledgerBox" style="display:none">
+
+        <div class="ledger-balance">
+            <span class="ledger-balance-label">매매용 계좌 잔액</span>
+            <strong id="balance" class="ledger-balance-value">0원</strong>
+            <button type="button" id="btnLock" class="ledger-lock-btn">잠그기</button>
+        </div>
+
+        <!-- 직접 입금/출금: 처음 시작 금액, 기타 지출 등 -->
+        <form id="entryForm" class="ledger-entry" autocomplete="off">
+            <select id="entryType">
+                <option value="IN">입금</option>
+                <option value="OUT">출금</option>
+            </select>
+            <input type="number" id="entryAmount" placeholder="금액 (원)" min="1" step="1">
+            <input type="text" id="entryDesc" placeholder="내용 (예: 시작 자금, 택배비)" maxlength="255">
+            <button type="submit" id="btnEntry">기록</button>
+        </form>
+        <p class="ledger-help">
+            판매완료로 바꾸면 판매가가 자동으로 입금되고, 판매중으로 되돌리거나 가격을 고치면 자동으로 정정돼요.
+            매입부품 등록은 확인창에서 정한 금액만큼 출금돼요.
+            잘못 넣은 기록은 지우지 말고 반대 기록(입금 ↔ 출금)으로 정정해 주세요.
+        </p>
+
+        <table id="ledgerTable">
+            <thead>
+            <tr>
+                <th>날짜</th>
+                <th>구분</th>
+                <th>내용</th>
+                <th>금액</th>
+                <th>잔액</th>
+            </tr>
+            </thead>
+            <tbody id="ledgerList"></tbody>
+        </table>
+    </section>
+
+</main>
+
+<script src="/js/ledger.js"></script>
+
+</body>
+</html>

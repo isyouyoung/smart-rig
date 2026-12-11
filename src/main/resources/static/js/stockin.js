@@ -406,6 +406,25 @@ function submitStockIn() {
         + (memo ? "\n메모: " + memo : "");
     if (!confirm(msg)) return;
 
+    // 두 번째 확인: 계좌(자산 관리)에서 빠져나갈 금액
+    // 기본값은 위 총 매입가(매입 시세로 채워지고, 줄마다 고친 값 포함). 여기서 또 고칠 수 있다.
+    // 취소 -> 입고도 안 함 / 0 또는 빈칸 -> 입고만 하고 계좌는 그대로
+    const amountText = prompt(
+        "계좌에서 빠져나갈 금액을 확인해 주세요.\n\n"
+        + "총 매입가: " + total.toLocaleString("ko-KR") + "원\n"
+        + "실제로 낸 돈이 다르면 고쳐서 확인을 눌러 주세요.\n"
+        + "(0 또는 빈칸이면 입고만 하고 계좌는 그대로 / 취소하면 입고도 안 해요)",
+        String(total)
+    );
+    if (amountText === null) return;
+
+    const cleaned = amountText.replace(/[,\s원]/g, "");   // "136,000원" 처럼 써도 되게
+    const accountAmount = (cleaned === "") ? 0 : Number(cleaned);
+    if (!Number.isInteger(accountAmount) || accountAmount < 0) {
+        alert("금액은 0 이상의 숫자로 입력해 주세요.");
+        return;
+    }
+
     const $btn = $("#btnStockIn").prop("disabled", true);
 
     $.ajax({
@@ -417,11 +436,15 @@ function submitStockIn() {
                 return { modelId: c.modelId, quantity: c.quantity, unitPrice: c.unitPrice };
             }),
             purchaseDate: $("#purchaseDate").val() || null,
-            memo: memo || null
+            memo: memo || null,
+            accountAmount: accountAmount
         }),
         success: function (res) {
             alert("입고 완료!\n" + res.lineCount + "줄, 총 " + res.totalQuantity + "개\n총 매입가: "
-                + res.totalPrice.toLocaleString("ko-KR") + "원");
+                + res.totalPrice.toLocaleString("ko-KR") + "원\n"
+                + (accountAmount > 0
+                    ? "계좌 출금: " + accountAmount.toLocaleString("ko-KR") + "원"
+                    : "계좌는 그대로예요"));
             // 성공했을 때만 임시저장을 지운다
             cart = [];
             $("#stockinMemo").val("");

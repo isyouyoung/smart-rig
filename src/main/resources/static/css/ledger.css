@@ -1,0 +1,218 @@
+/* 자산 관리 화면 전용. cpu.css의 색 변수(.cpu-page)를 그대로 사용한다. */
+
+/* ===== 비밀번호 확인 ===== */
+.cpu-page .ledger-lock {
+    max-width: 420px;
+    margin: 40px auto 0;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    text-align: center;
+}
+
+.cpu-page .ledger-lock form {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.cpu-page .ledger-lock-msg {
+    min-height: 1.5em;
+    margin: 10px 0 0;
+    color: var(--copper);
+    font-size: 0.9rem;
+}
+
+/* ===== 공통 입력칸 / 버튼 ===== */
+.cpu-page .ledger-lock input,
+.cpu-page .ledger-entry input,
+.cpu-page .ledger-entry select {
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.cpu-page .ledger-lock input {
+    flex: 1;
+}
+
+.cpu-page .ledger-lock button,
+.cpu-page .ledger-entry button {
+    padding: 8px 18px;
+    border: 1px solid var(--pcb);
+    border-radius: 6px;
+    background: var(--pcb);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.cpu-page .ledger-lock button:hover,
+.cpu-page .ledger-entry button:hover {
+    box-shadow: inset 0 -3px 0 var(--copper);
+}
+
+.cpu-page .ledger-lock button:disabled,
+.cpu-page .ledger-entry button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.cpu-page .ledger-lock input:focus-visible,
+.cpu-page .ledger-entry input:focus-visible,
+.cpu-page .ledger-entry select:focus-visible,
+.cpu-page .ledger-lock button:focus-visible,
+.cpu-page .ledger-entry button:focus-visible,
+.cpu-page .ledger-lock-btn:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+/* ===== 잔액 ===== */
+.cpu-page .ledger-balance {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--pcb);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cpu-page .ledger-balance-label {
+    color: var(--sub);
+}
+
+.cpu-page .ledger-balance-value {
+    color: var(--pcb);
+    font-size: 1.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cpu-page .ledger-balance-value.minus {
+    color: var(--copper);
+}
+
+.cpu-page .ledger-lock-btn {
+    margin-left: auto;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--sub);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.cpu-page .ledger-lock-btn:hover {
+    border-color: var(--copper);
+    color: var(--copper);
+}
+
+/* ===== 직접 입금/출금 ===== */
+.cpu-page .ledger-entry {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.cpu-page .ledger-entry input[type="number"] {
+    width: 150px;
+}
+
+.cpu-page .ledger-entry input[type="text"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+.cpu-page .ledger-help {
+    margin: 8px 0 0;
+    color: var(--sub);
+    font-size: 0.85rem;
+}
+
+/* ===== 기록 표 ===== */
+.cpu-page #ledgerTable {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+}
+
+.cpu-page #ledgerTable th {
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--pcb);
+    color: var(--sub);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.cpu-page #ledgerTable td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    vertical-align: middle;
+}
+
+/* 날짜 / 금액 / 잔액은 숫자 자리 맞추기 */
+.cpu-page #ledgerTable td:first-child,
+.cpu-page #ledgerTable .ledger-amount,
+.cpu-page #ledgerTable .ledger-running {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.cpu-page #ledgerTable th:nth-child(4),
+.cpu-page #ledgerTable th:nth-child(5),
+.cpu-page #ledgerTable .ledger-amount,
+.cpu-page #ledgerTable .ledger-running {
+    text-align: right;
+}
+
+.cpu-page #ledgerTable .ledger-running {
+    color: var(--sub);
+}
+
+.cpu-page .ledger-type {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cpu-page .ledger-type.in {
+    background: #e3efe8;
+    color: var(--pcb);
+}
+
+.cpu-page .ledger-type.out {
+    background: #f6e8da;
+    color: var(--copper);
+}
+
+.cpu-page .ledger-amount.in {
+    color: var(--pcb);
+    font-weight: 600;
+}
+
+.cpu-page .ledger-amount.out {
+    color: var(--copper);
+    font-weight: 600;
+}
+
+.cpu-page .ledger-empty {
+    color: var(--sub);
+    text-align: center;
+}
