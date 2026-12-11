@@ -60,7 +60,17 @@ $(document).ready(function () {
                 groups[key].push(part);
             });
 
-            // 묶음 안 순서는 등록 순서(model_id) 그대로 = 낮은 모델 → 높은 모델, 같은 칩셋은 메모리 작은 것 먼저
+            // 묶음 안에서는 이름 기준으로 정렬 (램 화면처럼 이름에서 숫자를 꺼내 비교)
+            // 칩 번호 → 접미사(없음 < SUPER/X < Ti/XT < XTX) → 메모리 작은 순
+            // 예) GTX 750 1GB → GTX 750 Ti 1GB → GTX 750 Ti 2GB → GTX 760 2GB
+            // 나중에 등록한 카드(model_id가 큰 카드)도 제자리에 들어간다.
+            Object.keys(groups).forEach(function (series) {
+                groups[series].sort(function (a, b) {
+                    return (getChipNumber(a.modelName) - getChipNumber(b.modelName))
+                        || (getSuffixRank(a.modelName) - getSuffixRank(b.modelName))
+                        || (getMemory(a.modelName) - getMemory(b.modelName));
+                });
+            });
 
             Object.keys(groups).forEach(function (manufacturer) {
                 html += "<section class='board-group'>";
@@ -96,6 +106,35 @@ $(document).ready(function () {
         }
 
         $("#partList").html(html);
+    }
+
+    // 이름에서 칩 번호 꺼내기: 3~4자리 숫자 하나
+    // "GTX 750 Ti 1GB" -> 750, "R9 270X 2GB" -> 270 (R9의 9는 1자리라 안 걸린다)
+    // "2GB"처럼 GB에 붙은 숫자는 \b 때문에 안 걸린다.
+    function getChipNumber(name) {
+        const m = /\b(\d{3,4})/.exec(name || "");
+        return m ? Number(m[1]) : 0;
+    }
+
+    // 칩 번호 바로 뒤 접미사 순위: 없음 0 → SUPER/X 1 → Ti/XT 2 → XTX 3
+    // "1660" < "1660 SUPER" < "1660 Ti", "270" < "270X", "6600" < "6600 XT"
+    function getSuffixRank(name) {
+        const m = /\b\d{3,4}\s*(XTX|XT|X|Ti|SUPER)\b/i.exec(name || "");
+        if (!m) {
+            return 0;
+        }
+        const ranks = { "SUPER": 1, "X": 1, "TI": 2, "XT": 2, "XTX": 3 };
+        return ranks[m[1].toUpperCase()] || 0;
+    }
+
+    // 이름에서 메모리 꺼내기(GB 단위): "1GB" -> 1, "512MB" -> 0.5
+    function getMemory(name) {
+        const gb = /(\d+)\s*GB/i.exec(name || "");
+        if (gb) {
+            return Number(gb[1]);
+        }
+        const mb = /(\d+)\s*MB/i.exec(name || "");
+        return mb ? Number(mb[1]) / 1024 : 0;
     }
 
     // 시리즈 버튼 클릭 시 선택 표시를 바꾸고 목록을 다시 조회한다.
