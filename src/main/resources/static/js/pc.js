@@ -31,6 +31,14 @@ const PART_TYPES = [
 
 const DRAFT_KEY = "smartrig.pcDraft";
 
+// ===== 램 여러 줄 =====
+// 램은 제조사·용량이 섞인 경우가 많아서 줄을 최대 4줄까지 늘릴 수 있다.
+// 줄마다 key가 다르다: 첫 줄 "RAM", 늘린 줄 "RAM2", "RAM3", "RAM4" (type은 전부 "RAM")
+// 같은 램을 2개 쓸 땐 수량 2로 해도 되고 줄 2개를 써도 된다 (서버가 같은 부품은 합쳐서 처리함)
+const MAX_RAM_ROWS = 4;    // 램 줄은 최대 4줄
+const MAX_RAM_TOTAL = 4;   // 램은 수량까지 합쳐서 최대 4개 (보드 슬롯이 보통 2개나 4개)
+const RAM_EXTRA_KEYS = ["RAM2", "RAM3", "RAM4"];
+
 // ===== 호환 규칙 (CPU 소켓 기준) =====
 // CPU(또는 메인보드)를 고르면 그 소켓에 맞는 부품만 검색 목록에 보여준다.
 //   ram : 꽂을 수 있는 램 규격 (MODEL.generation 값과 같게)
@@ -57,7 +65,8 @@ let optionsById = {};      // modelId -> { modelId, itemType, modelName, sellPri
 let optionsByType = {};    // itemType -> [옵션...]
 let optionsLoaded = false;
 
-// 줄마다 고른 부품: type -> { modelId, qty }
+// 줄마다 고른 부품: key -> { modelId, qty }
+// (key는 보통 type과 같고, 램을 늘린 줄만 "RAM2"처럼 다르다)
 let picks = {};
 
 // 스펙 칸을 직접 고쳤으면 true -> 더 이상 자동으로 덮어쓰지 않는다
@@ -112,18 +121,53 @@ $(function () {
     });
     $("#partRows").on("input change", ".pc-part-qty", function () {
         const $tr = $(this).closest("tr");
+        const key = $tr.data("key");
         const qty = parseInt($(this).val(), 10);
-        picks[$tr.data("type")].qty = (Number.isInteger(qty) && qty >= 1) ? qty : 1;
+        picks[key].qty = (Number.isInteger(qty) && qty >= 1) ? qty : 1;
+
+        // 램은 수량까지 합쳐서 4개를 넘지 못하게 (넘으면 이 줄 수량을 남은 만큼으로 줄인다)
+        if ($tr.data("type") === "RAM" && picks[key].modelId && ramTotal() > MAX_RAM_TOTAL) {
+            const others = ramTotal() - picks[key].qty;
+            picks[key].qty = Math.max(1, MAX_RAM_TOTAL - others);
+            $(this).val(picks[key].qty);
+            alert("램은 수량까지 합쳐서 최대 " + MAX_RAM_TOTAL + "개까지 넣을 수 있어요.");
+        }
+
         refreshRow($tr);
         afterPartsChanged();
     });
     $("#partRows").on("click", ".pc-row-clear", function () {
         const $tr = $(this).closest("tr");
+
+        // 늘린 램 줄은 비우는 대신 줄을 아예 없앤다
+        if ($tr.hasClass("pc-ram-extra")) {
+            delete picks[$tr.data("key")];
+            $tr.remove();
+            relabelRamRows();
+            afterPartsChanged();
+            return;
+        }
+
         $tr.find(".pc-part-input").val("");
         $tr.find(".pc-part-qty").val(1);
-        picks[$tr.data("type")] = { modelId: null, qty: 1 };
+        picks[$tr.data("key")] = { modelId: null, qty: 1 };
         refreshRow($tr);
         afterPartsChanged();
+    });
+
+    // + 램 추가 버튼: 램 줄 하나 늘리기 (최대 4줄)
+    $("#partRows").on("click", ".pc-add-ram", function () {
+        if ($('#partRows tr[data-type="RAM"]').length >= MAX_RAM_ROWS) {
+            alert("램 줄은 최대 " + MAX_RAM_ROWS + "줄까지예요.");
+            return;
+        }
+        if (ramTotal() >= MAX_RAM_TOTAL) {
+            alert("램이 이미 " + MAX_RAM_TOTAL + "개예요. (수량까지 합쳐서 최대 " + MAX_RAM_TOTAL + "개)");
+            return;
+        }
+        const $tr = addRamRow();
+        if ($tr) $tr.find(".pc-part-input").focus();
+        saveDraft();
     });
     $("#partRows").on("click", ".pc-sell-save", function () {
         saveSellPrice($(this).closest("tr"));
@@ -203,6 +247,8 @@ function resetPcForm() {
     $("#pcDraftNotice").hide();
     $("#priceDiff").text("");
     specsEdited = false;
+    // 늘린 램 줄은 없애고 기본 12줄로 되돌린다
+    removeExtraRamRows();
     PART_TYPES.forEach(function (p) { picks[p.type] = { modelId: null, qty: 1 }; });
     $("#partRows .pc-part-input").val("");
     $("#partRows .pc-part-qty").val(1);
@@ -232,28 +278,92 @@ function startEditPc(pc) {
 function buildPartRows() {
     const $tbody = $("#partRows").empty();
 
+    // 램 4개 초과 안내 칸 (호환 안내 바로 아래, 한 번만 만든다)
+    if ($("#ramOverNotice").length === 0) {
+        $("#compatHint").after('<p id="ramOverNotice" class="pc-ram-over"></p>');
+    }
+
     PART_TYPES.forEach(function (p) {
         picks[p.type] = { modelId: null, qty: 1 };
 
-        const listId = "dl-" + p.type;
-        const $tr = $("<tr>").attr("data-type", p.type);
+        const $tr = makePartRow(p.type, p.type, p.label);
+        // datalist(검색 목록)는 종류마다 하나만 만든다. 늘린 램 줄도 같은 목록을 같이 쓴다.
+        $tr.find(".pc-part-input").after($("<datalist>").attr("id", "dl-" + p.type));
 
-        $tr.append($('<td class="pc-part-type">').text(p.label));
-        $tr.append($("<td>")
-            .append($('<input type="text" class="pc-part-input" autocomplete="off">')
-                .attr("list", listId)
-                .attr("placeholder", p.label + " 이름 입력 (없으면 비움)"))
-            .append($("<datalist>").attr("id", listId))
-            .append($('<div class="pc-unknown">'))
-            .append($('<div class="pc-compat-warn">')));
-        $tr.append($("<td>").append($('<input type="number" class="pc-part-qty" min="1" value="1">')));
-        $tr.append($('<td class="num pc-stock">'));
-        $tr.append($('<td class="num pc-sell">'));
-        $tr.append($('<td class="num pc-sub">'));
-        $tr.append($("<td>").append($('<button type="button" class="pc-row-clear" title="이 줄 비우기">✕</button>')));
+        // 첫 램 줄에는 [+ 램 추가] 버튼
+        if (p.type === "RAM") {
+            $tr.find(".pc-part-type").append($("<br>"),
+                $('<button type="button" class="pc-mini-btn pc-add-ram" title="램 줄 늘리기 (최대 4줄)">+ 램 추가</button>'));
+        }
 
         $tbody.append($tr);
     });
+}
+
+// 부품 한 줄 만들기 (type: 부품 종류, key: 줄 이름, label: 왼쪽에 보일 글자)
+function makePartRow(type, key, label) {
+    const $tr = $("<tr>").attr("data-type", type).attr("data-key", key);
+
+    $tr.append($('<td class="pc-part-type">').append($('<span class="pc-part-label">').text(label)));
+    $tr.append($("<td>")
+        .append($('<input type="text" class="pc-part-input" autocomplete="off">')
+            .attr("list", "dl-" + type)
+            .attr("placeholder", label + " 이름 입력 (없으면 비움)"))
+        .append($('<div class="pc-unknown">'))
+        .append($('<div class="pc-compat-warn">')));
+    $tr.append($("<td>").append($('<input type="number" class="pc-part-qty" min="1" value="1">')));
+    $tr.append($('<td class="num pc-stock">'));
+    $tr.append($('<td class="num pc-sell">'));
+    $tr.append($('<td class="num pc-sub">'));
+    $tr.append($("<td>").append($('<button type="button" class="pc-row-clear" title="이 줄 비우기">✕</button>')));
+    return $tr;
+}
+
+// 램 줄 하나 늘리기. 비어 있는 key(RAM2~RAM4)를 골라서 마지막 램 줄 바로 아래에 넣는다.
+// key를 직접 넘기면(임시저장 불러올 때) 그 key로 만든다.
+function addRamRow(key) {
+    const used = $('#partRows tr[data-type="RAM"]').map(function () { return $(this).data("key"); }).get();
+    key = key || RAM_EXTRA_KEYS.find(function (k) { return used.indexOf(k) === -1; });
+    if (!key || used.indexOf(key) !== -1) return null;
+
+    picks[key] = { modelId: null, qty: 1 };
+    const $tr = makePartRow("RAM", key, "램").addClass("pc-ram-extra");
+    $tr.find(".pc-row-clear").attr("title", "이 램 줄 없애기");
+    $('#partRows tr[data-type="RAM"]').last().after($tr);
+
+    relabelRamRows();
+    refreshRow($tr);
+    return $tr;
+}
+
+// 늘린 램 줄 전부 없애기
+function removeExtraRamRows() {
+    $("#partRows tr.pc-ram-extra").each(function () {
+        delete picks[$(this).data("key")];
+    }).remove();
+    relabelRamRows();
+}
+
+// 램 줄 이름 다시 붙이기: 1줄이면 "램", 여러 줄이면 "램 1", "램 2"...
+// 4줄이 되면 [+ 램 추가] 버튼은 숨긴다
+function relabelRamRows() {
+    const $rows = $('#partRows tr[data-type="RAM"]');
+    $rows.each(function (i) {
+        const label = ($rows.length > 1) ? "램 " + (i + 1) : "램";
+        $(this).find(".pc-part-label").text(label);
+        $(this).find(".pc-part-input").attr("placeholder", label + " 이름 입력 (없으면 비움)");
+    });
+    $(".pc-add-ram").toggle($rows.length < MAX_RAM_ROWS);
+}
+
+// 고른 램 개수 합계 (수량까지 합침, 고른 줄만)
+function ramTotal() {
+    let total = 0;
+    $('#partRows tr[data-type="RAM"]').each(function () {
+        const pick = picks[$(this).data("key")];
+        if (pick && pick.modelId) total += pick.qty;
+    });
+    return total;
 }
 
 // 부품 목록 불러오기 (판매 시세 + 재고). 한 번만 불러오고, 판매 시세를 저장하면 그 자리에서 고친다.
@@ -303,7 +413,7 @@ function pickByName($tr) {
     const found = (optionsByType[type] || []).find(function (o) {
         return o.modelName.toLowerCase() === name;
     });
-    picks[type].modelId = found ? found.modelId : null;
+    picks[$tr.data("key")].modelId = found ? found.modelId : null;
     refreshRow($tr);
     afterPartsChanged();
 }
@@ -311,7 +421,7 @@ function pickByName($tr) {
 // 한 줄 다시 그리기: 재고, 판매 시세(없으면 바로 입력칸), 소계
 function refreshRow($tr) {
     const type = $tr.data("type");
-    const pick = picks[type];
+    const pick = picks[$tr.data("key")];
     const o = pick.modelId ? optionsById[pick.modelId] : null;
     const typed = $tr.find(".pc-part-input").val().trim();
 
@@ -348,7 +458,7 @@ function refreshAllRows() {
 
 // 판매 시세 바로 입력 -> 판매 시세만 저장 (매입 시세는 건드리지 않음)
 function saveSellPrice($tr) {
-    const pick = picks[$tr.data("type")];
+    const pick = picks[$tr.data("key")];
     const text = $tr.find(".pc-sell-input").val();
     const price = Number(text);
 
@@ -368,7 +478,8 @@ function saveSellPrice($tr) {
             const o = optionsById[res.modelId];
             o.sellPrice = res.sellPrice;
             fillDatalist(o.itemType);
-            refreshRow($tr);
+            // 같은 램을 줄 2개에 골랐을 수도 있으니 전부 다시 그린다
+            refreshAllRows();
             afterPartsChanged();
         },
         error: function (xhr) {
@@ -380,13 +491,18 @@ function saveSellPrice($tr) {
     });
 }
 
-// 고른 부품 목록 [{ type, label, option, qty }]
+// 고른 부품 목록 [{ type, label, option, qty }] (화면 줄 순서대로, 램 여러 줄 포함)
 function selectedParts() {
     const result = [];
-    PART_TYPES.forEach(function (p) {
-        const pick = picks[p.type];
-        if (pick.modelId && optionsById[pick.modelId]) {
-            result.push({ type: p.type, label: p.label, option: optionsById[pick.modelId], qty: pick.qty });
+    $("#partRows tr").each(function () {
+        const pick = picks[$(this).data("key")];
+        if (pick && pick.modelId && optionsById[pick.modelId]) {
+            result.push({
+                type: $(this).data("type"),
+                label: $(this).find(".pc-part-label").text(),
+                option: optionsById[pick.modelId],
+                qty: pick.qty
+            });
         }
     });
     return result;
@@ -407,10 +523,43 @@ function recommendTotal() {
 }
 
 // 스펙 자동 작성: "Celeron G1840 / ECS H81H3-M4 / 외산 DDR3 4GB ... ×2 / ..."
+// 램이 여러 줄이면 한 칸으로 묶는다: "삼성 DDR4 8GB ... + 하이닉스 DDR4 8GB ... (램 총 16GB)"
 function buildSpecs() {
-    return selectedParts().map(function (s) {
-        return s.option.modelName + (s.qty > 1 ? " ×" + s.qty : "");
-    }).join(" / ");
+    const parts = selectedParts();
+    const rams = parts.filter(function (s) { return s.type === "RAM"; });
+    const items = [];
+    let ramDone = false;
+
+    parts.forEach(function (s) {
+        if (s.type !== "RAM" || rams.length === 1) {
+            items.push(s.option.modelName + (s.qty > 1 ? " ×" + s.qty : ""));
+            return;
+        }
+        if (ramDone) return;   // 램 여러 줄은 첫 램 자리에 한 번만 넣는다
+        ramDone = true;
+
+        // 같은 램을 줄 2개에 골랐으면 수량을 합친다
+        const qtyById = {};
+        const order = [];
+        rams.forEach(function (r) {
+            if (!(r.option.modelId in qtyById)) order.push(r.option);
+            qtyById[r.option.modelId] = (qtyById[r.option.modelId] || 0) + r.qty;
+        });
+
+        // 이름에서 용량(예: 8GB)을 읽어서 총 용량 계산. 하나라도 못 읽으면 총 용량은 안 붙인다
+        let totalGb = 0;
+        let allKnown = true;
+        const text = order.map(function (o) {
+            const q = qtyById[o.modelId];
+            const m = o.modelName.match(/(\d+)\s*GB/i);
+            if (m) totalGb += Number(m[1]) * q; else allKnown = false;
+            return o.modelName + (q > 1 ? " ×" + q : "");
+        }).join(" + ");
+
+        items.push(text + (allKnown ? " (램 총 " + totalGb + "GB)" : ""));
+    });
+
+    return items.join(" / ");
 }
 
 // ===== 호환 =====
@@ -505,6 +654,11 @@ function afterPartsChanged() {
     $("#recommendTotal").text(r.total.toLocaleString("ko-KR") + "원");
     $("#recommendNotice").text(r.missing > 0 ? "판매 시세가 없는 부품 " + r.missing + "개는 빠졌어요" : "");
 
+    // 램이 4개를 넘으면 표 아래에 빨간 안내 (저장할 때 막힌다)
+    const ram = ramTotal();
+    $("#ramOverNotice").text(ram > MAX_RAM_TOTAL
+        ? "램이 " + ram + "개예요. 수량까지 합쳐서 최대 " + MAX_RAM_TOTAL + "개까지 넣을 수 있어요." : "");
+
     if (!specsEdited) {
         $("#pcSpecs").val(buildSpecs());
     }
@@ -564,14 +718,21 @@ function restoreDraft() {
         $("#pcPrice").val(d.price || "");
         $("#pcStatus").val(d.status || "SALE");
 
+        // 늘려둔 램 줄이 있었으면 먼저 줄부터 다시 만든다
+        removeExtraRamRows();
+        RAM_EXTRA_KEYS.forEach(function (k) {
+            if (d.picks && d.picks[k]) addRamRow(k);
+        });
+
         let count = 0;
-        PART_TYPES.forEach(function (p) {
-            const saved = d.picks && d.picks[p.type];
+        $("#partRows tr").each(function () {
+            const $tr = $(this);
+            const key = $tr.data("key");
+            const saved = d.picks && d.picks[key];
             const o = saved && saved.modelId ? optionsById[saved.modelId] : null;
-            picks[p.type] = { modelId: o ? o.modelId : null, qty: (saved && saved.qty) || 1 };
-            const $tr = $('#partRows tr[data-type="' + p.type + '"]');
+            picks[key] = { modelId: o ? o.modelId : null, qty: (saved && saved.qty) || 1 };
             $tr.find(".pc-part-input").val(o ? o.modelName : "");
-            $tr.find(".pc-part-qty").val(picks[p.type].qty);
+            $tr.find(".pc-part-qty").val(picks[key].qty);
             if (o) count++;
         });
 
@@ -622,6 +783,12 @@ function savePc() {
     // 이름은 쳤는데 목록에서 못 고른 줄이 있으면 막는다 (빠뜨린 줄 모르고 등록되지 않게)
     if (!isEdit && $("#partRows .pc-unknown").filter(function () { return $(this).text() !== ""; }).length > 0) {
         alert("목록에 없는 이름이 들어간 부품 줄이 있어요. 목록에서 고르거나 비워 주세요.");
+        return;
+    }
+
+    // 램은 수량까지 합쳐서 4개까지
+    if (!isEdit && ramTotal() > MAX_RAM_TOTAL) {
+        alert("램이 " + ramTotal() + "개예요. 수량까지 합쳐서 최대 " + MAX_RAM_TOTAL + "개까지 넣을 수 있어요.");
         return;
     }
 

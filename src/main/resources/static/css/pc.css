@@ -288,6 +288,28 @@
     font-size: 0.85rem;
 }
 
+/* 램 여러 줄: [+ 램 추가] 버튼, 늘린 줄 */
+.cpu-page .pc-add-ram {
+    margin-top: 4px;
+    font-weight: 400;
+}
+
+.cpu-page .pc-part-table tr.pc-ram-extra td {
+    background: #f6f7f4;
+}
+
+/* 램이 4개를 넘었을 때 안내 (비어 있으면 자리 차지 안 함) */
+.cpu-page .pc-ram-over {
+    margin: 4px 0 0;
+    color: #c0392b;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.cpu-page .pc-ram-over:empty {
+    display: none;
+}
+
 .cpu-page .pc-sell-edit {
     display: flex;
     gap: 4px;
