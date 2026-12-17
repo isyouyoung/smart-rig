@@ -126,6 +126,13 @@ $(function () {
 
     // 판매글 창: 복사, 닫기, 바깥 누르면 닫기, Esc로 닫기
     $("#btnCopyPost").on("click", copySalePost);
+
+    // 상급 게임용 / 중저사양 게임용 / 사무용 직접 바꾸기 -> 본문 다시 만들기 (창에서 고친 내용은 덮어써진다)
+    $('input[name="postMode"]').on("change", function () {
+        if (!postPc || !postParts) return;
+        $("#postModeNotice").text("");
+        $("#postBody").val(buildSalePost(postPc, postParts, $(this).val()));
+    });
     $("#btnCopyTitle").on("click", function () {
         copyText($("#postTitle").val(), "제목을 복사했어요.");
     });
@@ -1170,8 +1177,15 @@ function deletePc($btn) {
 // 정해둔 양식에 부품 이름을 끼워 넣는다 (AI 없이 빈칸 채우기)
 // 실제 이름·클럭·게임 이름 같은 건 창에서 직접 고쳐서 복사하면 된다
 
+// 판매글 창에 띄운 PC와 부품 (사무용/게임용 바꿀 때 다시 만들려고 기억해 둔다)
+let postPc = null;
+let postParts = null;
+
 function openSalePost(pc) {
+    postPc = pc;
+    postParts = null;
     $("#postTitle").val(pc.name);
+    $("#postModeNotice").text("");
     $("#postBody").val("불러오는 중...");
     $("#postCopied").text("");
     $("#postModal").css("display", "flex");
@@ -1181,7 +1195,18 @@ function openSalePost(pc) {
         type: "GET",
         dataType: "JSON",
         success: function (parts) {
-            $("#postBody").val(buildSalePost(pc, parts));
+            // 부품 고르기 기능 전에 등록한 PC는 부품 구성이 없다 -> 스펙 글을 읽어서 부품 목록처럼 만든다
+            const fromSpecs = parts.length === 0;
+            if (fromSpecs) parts = specsToParts(pc.specs);
+            postParts = parts;
+
+            // 처음엔 부품을 보고 자동으로 글 종류를 고른다
+            const tier = pcTier(parts);
+            $('input[name="postMode"][value="' + tier + '"]').prop("checked", true);
+            $("#postModeNotice").text(
+                (fromSpecs ? "(부품 구성 없이 등록된 PC라 스펙 글에서 읽었어요) " : "")
+                + "(" + TIER_REASON[tier] + ")");
+            $("#postBody").val(buildSalePost(pc, parts, tier));
         },
         error: function (xhr) {
             closeSalePost();
@@ -1194,8 +1219,118 @@ function closeSalePost() {
     $("#postModal").hide();
 }
 
-// 판매글 본문 만들기
-function buildSalePost(pc, parts) {
+// 예전 PC(부품 구성 없음)의 스펙 글을 부품 목록 모양으로 바꾸기
+// "i5-4570 / H81M-DS2V / 삼성 DDR3 4GB ×2 / ..." -> [{ itemType: "CPU", modelName: "i5-4570", ... }, ...]
+// 이름에 들어간 글자로 종류를 짐작한다. 못 알아보면 "ETC" (사양에 그대로 나옴)
+const SPEC_RULES = [
+    ["MONITOR", /모니터|인치/i],
+    ["KEYBOARD", /키보드/i],
+    ["MOUSE", /마우스/i],
+    ["SPEAKER", /스피커|사운드바/i],
+    ["SSD", /ssd|nvme|m\.2/i],
+    ["HDD", /hdd|하드/i],
+    ["RAM", /ddr\d|램|\bram\b|^\d+\s*gb$/i],   // "16GB"처럼 용량만 있는 줄도 램으로 본다
+    ["VGA", /\b(gtx|rtx|gt|rx|r7|r9|hd)\s?\d|radeon|라데온|지포스|geforce|그래픽/i],
+    ["CPU", /\bi[3579][- ]\d|celeron|pentium|셀러론|펜티엄|ryzen|라이젠|athlon|애슬론|xeon|제온|\bcpu\b/i],
+    ["POWER", /파워|\d{3,4}\s*w\b/i],
+    ["CASE", /케이스|타워|\bcase\b/i],
+    ["BOARD", /메인보드|보드|\b[hbzxa]\d{2,3}/i]
+];
+
+function specsToParts(specs) {
+    return (specs || "").split(/\s*\/\s*|\n/)
+        .map(function (s) { return s.trim(); })
+        .filter(function (s) { return s !== ""; })
+        .map(function (line) {
+            // 앞에 붙은 "CPU :" 같은 이름표는 뗀다
+            let name = line.replace(/^(cpu|램|ram|ssd|hdd|그래픽카드|vga|파워|케이스|메인보드|보드)\s*[:：]\s*/i, "");
+
+            // 끝에 붙은 ×2 / x2 는 수량으로
+            let quantity = 1;
+            const q = name.match(/\s*[×x]\s*(\d+)\s*$/i);
+            if (q) {
+                quantity = Number(q[1]);
+                name = name.slice(0, q.index);
+            }
+
+            const rule = SPEC_RULES.find(function (r) { return r[1].test(name); });
+            const part = { itemType: rule ? rule[0] : "ETC", modelName: name, quantity: quantity,
+                manufacturer: null, generation: null };
+
+            if (part.itemType === "CPU") {
+                if (/ryzen|라이젠|athlon|애슬론|amd/i.test(name)) part.manufacturer = "AMD";
+                else part.manufacturer = "Intel";
+                // i5-4570 -> 4세대, i5-10400 -> 10세대 (4자리면 첫 숫자, 5자리면 앞 두 숫자)
+                const m = name.match(/\bi[3579][- ](\d{4,5})/i);
+                if (m) part.generation = String(m[1].length === 5 ? m[1].slice(0, 2) : m[1].charAt(0));
+            }
+            return part;
+        });
+}
+
+// 사무용 글로 쓸지: 그래픽카드가 없거나, 딱 봐도 사양이 낮으면
+//   - CPU가 셀러론·펜티엄·애슬론이거나 인텔 3세대 이하
+//   - 램 합계가 4GB 이하
+//   - 그래픽카드가 GT 710/730/1030 같은 GT급 (게임용이 아님)
+function isOfficePc(parts) {
+    const cpu = parts.find(function (p) { return p.itemType === "CPU"; });
+    const vga = parts.find(function (p) { return p.itemType === "VGA"; });
+    if (!vga) return true;
+
+    if (cpu) {
+        if (/celeron|pentium|athlon|셀러론|펜티엄|애슬론/i.test(cpu.modelName)) return true;
+        if (/^\d+$/.test(cpu.generation || "") && Number(cpu.generation) <= 3) return true;
+    }
+
+    let ramGb = 0, ramKnown = false;
+    parts.filter(function (p) { return p.itemType === "RAM"; }).forEach(function (p) {
+        const m = p.modelName.match(/(\d+)\s*GB/i);
+        if (m) { ramGb += Number(m[1]) * p.quantity; ramKnown = true; }
+    });
+    if (ramKnown && ramGb <= 4) return true;
+
+    if (/^\s*GT\s/i.test(vga.modelName)) return true;
+    return false;
+}
+
+// ===== 글 종류: 상급 게임용(high) / 중저사양 게임용(mid) / 사무용(office) =====
+// 그래픽카드를 기준으로 나누고, CPU가 너무 낮으면 한 단계 내린다
+//   상급   : RTX 전부, GTX 1070·1080·1660, RX 5600 이상·6000번대 이상 (+ CPU 6세대 이상 또는 라이젠)
+//   중저사양: 그 밖의 GTX·RX·R7/R9 (1050·1060, 900·700번대, RX 470/570/580 ...)
+//   사무용  : 그래픽카드 없음, GT급, 셀러론·펜티엄, 3세대 이하, 램 4GB 이하 (isOfficePc)
+const TIER_REASON = {
+    high: "그래픽카드가 좋아서 상급 게임용으로 골랐어요",
+    mid: "게임용 그래픽카드가 있어서 중저사양 게임용으로 골랐어요",
+    office: "그래픽카드가 없거나 사양이 낮아서 사무용으로 골랐어요"
+};
+
+function pcTier(parts) {
+    if (isOfficePc(parts)) return "office";
+
+    const vga = parts.find(function (p) { return p.itemType === "VGA"; });
+    const cpu = parts.find(function (p) { return p.itemType === "CPU"; });
+    const name = vga.modelName;
+
+    let highVga = false;
+    if (/rtx/i.test(name)) highVga = true;
+    const gtx = name.match(/gtx\s?(\d{3,4})/i);
+    if (gtx && (Number(gtx[1]) === 1070 || Number(gtx[1]) === 1080 || Number(gtx[1]) >= 1600)) highVga = true;
+    const rx = name.match(/rx\s?(\d{3,4})/i);
+    if (rx && Number(rx[1]) >= 5600) highVga = true;
+
+    // CPU가 너무 낮으면(5세대 이하 인텔) 그래픽카드가 좋아도 중저사양으로
+    const cpuOk = !cpu || /amd/i.test(cpu.manufacturer || "")
+        || !/^\d+$/.test(cpu.generation || "") || Number(cpu.generation) >= 6;
+
+    return (highVga && cpuOk) ? "high" : "mid";
+}
+
+// 판매글 본문 만들기 (tier: "high" / "mid" / "office")
+// 사양 부분은 부품 이름 그대로, 본문은 사장님 양식을 바탕으로 글 종류에 맞게 꾸민다
+function buildSalePost(pc, parts, tier) {
+    const office = tier === "office";
+    const high = tier === "high";
+
     // 부품 종류별로 모으기 (램처럼 여러 줄일 수 있어서 배열)
     const by = {};
     parts.forEach(function (p) {
@@ -1208,83 +1343,126 @@ function buildSalePost(pc, parts) {
         return name.toLowerCase().indexOf(word.toLowerCase()) !== -1 ? name : name + " " + word;
     };
 
-    // 부품 구성 없이 등록한 예전 PC: 스펙 글을 그대로 쓴다
-    if (parts.length === 0) {
-        return "사양\n" + pc.specs.split(" / ").join("\n");
-    }
-
     const cpu = first("CPU");
     const isIntel = cpu && /intel|인텔/i.test(cpu.manufacturer || "");
     const isAmd = cpu && /amd/i.test(cpu.manufacturer || "");
     const gen = (cpu && /^\d+$/.test(cpu.generation || "")) ? cpu.generation + "세대" : "";
 
-    const lines = ["사양"];
-
-    // CPU : 9세대 i5-9400F 프로세서
-    if (cpu) {
-        lines.push("CPU : " + (gen ? gen + " " : "") + cpu.modelName + " 프로세서");
-    }
-    // 메인보드, 램, SSD, HDD, 그래픽카드, 파워, 케이스
-    (by["BOARD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "메인보드")); });
-
     const rams = by["RAM"] || [];
-    rams.forEach(function (p) { lines.push(withWord(p.modelName, "램") + qty(p)); });
-    if (rams.length > 1 || (rams[0] && rams[0].quantity > 1)) {
-        // 램이 2개 이상이면 총 용량도 (이름에서 "8GB" 읽어서 계산, 못 읽으면 생략)
-        let total = 0, known = true;
-        rams.forEach(function (p) {
-            const m = p.modelName.match(/(\d+)\s*GB/i);
-            if (m) total += Number(m[1]) * p.quantity; else known = false;
-        });
-        if (known) lines.push("(램 총 " + total + "GB)");
-    }
+    const ramCount = rams.reduce(function (n, p) { return n + p.quantity; }, 0);
+    const dualChannel = ramCount >= 2;   // 램 2개 이상 = 듀얼채널
+    let ramTotal = 0, ramKnown = rams.length > 0;
+    rams.forEach(function (p) {
+        const m = p.modelName.match(/(\d+)\s*GB/i);
+        if (m) ramTotal += Number(m[1]) * p.quantity; else ramKnown = false;
+    });
 
-    (by["SSD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "SSD") + qty(p)); });
-    (by["HDD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "HDD") + qty(p)); });
-
+    const ssds = by["SSD"] || [];
+    const nvme = ssds.some(function (p) { return /nvme/i.test(p.modelName + " " + (p.generation || "")); });
     const vga = first("VGA");
-    lines.push(vga ? withWord(vga.modelName, "그래픽카드") : "내장그래픽");
+    const pcCase = first("CASE");
 
+    // ----- 사양 -----
+    const lines = ["사양"];
+    if (cpu) lines.push("CPU : " + (gen ? gen + " " : "") + cpu.modelName + " 프로세서");
+    (by["BOARD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "메인보드")); });
+    rams.forEach(function (p) { lines.push(withWord(p.modelName, "램") + qty(p)); });
+    if (ramCount > 1 && ramKnown) {
+        lines.push("(램 총 " + ramTotal + "GB" + (dualChannel ? ", 듀얼채널" : "") + ")");
+    }
+    ssds.forEach(function (p) { lines.push(withWord(p.modelName, "SSD") + qty(p)); });
+    (by["HDD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "HDD") + qty(p)); });
+    lines.push(vga ? withWord(vga.modelName, "그래픽카드") : "내장그래픽");
     (by["POWER"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "파워")); });
     (by["CASE"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "케이스")); });
+    // 스펙 글에서 종류를 못 알아본 줄은 그대로 사양에 넣는다
+    (by["ETC"] || []).forEach(function (p) { lines.push(p.modelName); });
 
-    // ----- 본문 -----
+    // ----- 소개 (게임 얘기는 여기서 한 번만) -----
     lines.push("");
     if (isIntel && gen) lines.push("인텔 " + gen + " 컴퓨터입니다");
     else if (isAmd) lines.push("AMD 라이젠 컴퓨터입니다");
     else lines.push("컴퓨터입니다");
-    lines.push("사무용으로 좋고 간단한 게임 가능합니다");
-    lines.push("게임은 ○○ ○○ 잘 됩니다");
 
-    if (by["SSD"]) {
+    if (high) {
+        lines.push("고사양 게임도 무리 없이 돌아가는 게이밍 PC입니다");
+        lines.push("배그, 로스트아크, 오버워치 같은 게임 잘 됩니다");
+    } else if (tier === "mid") {
+        lines.push("사무용은 물론 간단한 게임까지 가능합니다");
+        lines.push("롤, 피파, 메이플 같은 게임 잘 됩니다");
+    } else {
+        lines.push("사무용으로 딱 좋습니다");
+        lines.push("문서 작업, 인터넷, 유튜브, 인강용으로 충분합니다");
+    }
+
+    // ----- 램 -----
+    if (dualChannel) {
         lines.push("");
-        lines.push("SSD 있어서 느리지않고 좋습니다");
+        lines.push(office
+            ? "램은 듀얼채널로 구성돼 있어서 창 여러 개 띄워도 쾌적합니다"
+            : "램은 듀얼채널로 구성돼 있어서 프레임 방어가 좋습니다");
+    }
+
+    // ----- SSD -----
+    if (ssds.length > 0) {
+        lines.push("");
+        lines.push(nvme
+            ? "NVMe SSD라 부팅이랑 프로그램 실행이 엄청 빠릅니다"
+            : "SSD 있어서 느리지 않고 좋습니다");
         lines.push("속도 사진으로 확인하세요");
     }
 
+    // ----- 그래픽카드 (게임 얘기는 위에서 했으니 여기선 카드 소개 + 듀얼모니터만) -----
     if (vga) {
         lines.push("");
-        lines.push("그래픽카드는 " + vga.modelName + " 입니다");
-        lines.push("간단한 게임이나 ○○ 게임 되고 듀얼모니터");
-        lines.push("세팅도 가능합니다");
+        if (high) {
+            lines.push("그래픽카드는 " + vga.modelName + " 들어가 있어서");
+            lines.push("옵션 올려도 여유 있고 듀얼모니터 세팅도 가능합니다");
+        } else if (tier === "mid") {
+            lines.push("그래픽카드는 " + vga.modelName + " 들어가 있고");
+            lines.push("듀얼모니터 세팅도 가능합니다");
+        } else {
+            lines.push("그래픽카드 " + vga.modelName + " 있어서 듀얼모니터 세팅 가능합니다");
+        }
     }
 
-    const pcCase = first("CASE");
+    // ----- 케이스 -----
     if (pcCase) {
+        const cname = pcCase.modelName;
+        const isNew = /새/.test(cname + " " + (pcCase.generation || ""));
+        const glass = /강화유리|아크릴|어항/.test(cname);
+        const led = /led/i.test(cname) && !/led\s*(없|x|no)/i.test(cname);
+
         lines.push("");
-        lines.push("케이스는 " + pcCase.modelName + " 입니다");
+        if (isNew) {
+            // 이름이 그냥 "새 케이스"면 한 줄로, 아니면 이름 + 새 제품 안내
+            if (/^새\s*케이스$/.test(cname.trim())) {
+                lines.push("케이스는 새 제품이라 흠집 없이 깔끔합니다");
+            } else {
+                lines.push("케이스는 " + cname + " 이고");
+                lines.push("새 제품이라 흠집 없이 깔끔합니다");
+            }
+        } else {
+            lines.push("케이스는 " + cname + " 입니다");
+        }
+        if (glass && led) lines.push("옆면이 투명해서 내부 LED가 이쁘게 보입니다");
+        else if (glass) lines.push("옆면이 투명해서 내부가 깔끔하게 보입니다");
+        else if (led) lines.push("LED 들어와서 이쁩니다");
     }
 
+    // ----- 모니터·키보드·마우스·스피커 -----
     const monitor = first("MONITOR");
     const extras = [["KEYBOARD", "키보드"], ["MOUSE", "마우스"], ["SPEAKER", "스피커"]]
         .filter(function (e) { return by[e[0]]; });
     if (monitor || extras.length > 0) lines.push("");
-    if (monitor) lines.push("모니터는 " + monitor.modelName + " 입니다");
+    if (monitor) lines.push("모니터는 " + monitor.modelName + " 같이 드립니다");
     if (extras.length > 0) {
-        // 키보드 마우스는 ○○, ○○ 입니다
         lines.push(extras.map(function (e) { return e[1]; }).join(" ")
-            + "는 " + extras.map(function (e) { return first(e[0]).modelName; }).join(", ") + " 입니다");
+            + "는 " + extras.map(function (e) { return first(e[0]).modelName; }).join(", ") + " 같이 드립니다");
     }
+
+    lines.push("");
+    lines.push("궁금한 점 있으시면 편하게 채팅 주세요");
 
     return lines.join("\n");
 }

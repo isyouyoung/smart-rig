@@ -137,7 +137,14 @@
             <button type="button" id="btnCopyTitle" class="pc-mini-btn">제목 복사</button>
         </div>
 
-        <label class="pc-modal-label" for="postBody">본문 (○○은 직접 채워 주세요)</label>
+        <div class="pc-post-mode">
+            <label><input type="radio" name="postMode" value="high"> 상급 게임용</label>
+            <label><input type="radio" name="postMode" value="mid"> 중저사양 게임용</label>
+            <label><input type="radio" name="postMode" value="office"> 사무용</label>
+            <span id="postModeNotice" class="pc-muted"></span>
+        </div>
+
+        <label class="pc-modal-label" for="postBody">본문 (○○은 직접 채워 주세요. 글 종류를 바꾸면 다시 써져요)</label>
         <textarea id="postBody" rows="22"></textarea>
 
         <div class="pc-modal-actions">
