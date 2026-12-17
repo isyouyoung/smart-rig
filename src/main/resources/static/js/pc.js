@@ -69,6 +69,12 @@ let optionsLoaded = false;
 // (key는 보통 type과 같고, 램을 늘린 줄만 "RAM2"처럼 다르다)
 let picks = {};
 
+// 수정 화면: 이 PC에 들어간 부품의 지금 판매 시세 합계 (부품 없이 등록한 PC면 null)
+let editPartsTotal = null;
+
+// 수정 화면: 서버에서 받은 부품 줄 (dealPrice는 화면에서 고치면 여기에 바로 반영)
+let editParts = [];
+
 // 스펙 칸을 직접 고쳤으면 true -> 더 이상 자동으로 덮어쓰지 않는다
 let specsEdited = false;
 
@@ -176,6 +182,30 @@ $(function () {
         if (event.key === "Enter") saveSellPrice($(this).closest("tr"));
     });
 
+    // 수정 화면: 이번 판매가 입력 (Enter나 다른 칸을 누르면 적용)
+    $("#editPartRows").on("change", ".pc-deal-input", function () {
+        applyDealInput($(this));
+    });
+    $("#editPartRows").on("keydown", ".pc-deal-input", function (event) {
+        if (event.key === "Enter") $(this).blur();
+    });
+    $("#editPartRows").on("focus", ".pc-deal-input", function () {
+        $(this).select();   // 누르면 전체 선택 -> 바로 "-3000" 치기 편하게
+    });
+    $("#editPartRows").on("click", ".pc-deal-reset", function () {
+        const $tr = $(this).closest("tr");
+        editParts[$tr.data("idx")].dealPrice = null;
+        refreshDealRow($tr);
+        updateEditTotals();
+    });
+
+    // 수정 화면: 이번 판매가 합계를 판매가 칸에 넣기
+    $("#btnUseDealTotal").on("click", function () {
+        if (editPartsTotal == null) return;
+        $("#pcPrice").val(editPartsTotal);
+        updatePriceDiff();
+    });
+
     // 추천가를 판매가 칸에 넣기
     $("#btnUseRecommend").on("click", function () {
         $("#pcPrice").val(recommendTotal().total);
@@ -224,7 +254,7 @@ function openCreateForm() {
     editingPcId = null;
     $("#pcFormTitle").text("PC 등록");
     $("#partSection, #btnAutoSpecs").show();
-    $("#editPartNotice").hide();
+    $("#editPartNotice, #editPartInfo").hide();
     $("#pcForm").show();
 
     // 부품 목록을 처음 열 때 한 번 불러온다 (판매 시세, 재고 포함)
@@ -246,6 +276,9 @@ function resetPcForm() {
     $("#pcStatus").val("SALE");
     $("#pcDraftNotice").hide();
     $("#priceDiff").text("");
+    $("#editPartInfo").hide();
+    editPartsTotal = null;
+    editParts = [];
     specsEdited = false;
     // 늘린 램 줄은 없애고 기본 12줄로 되돌린다
     removeExtraRamRows();
@@ -270,6 +303,172 @@ function startEditPc(pc) {
     $("#pcStatus").val(pc.status);
     $("#pcForm").show();
     $("#pcName").focus();
+
+    loadEditParts(pc.pcId);
+}
+
+// 수정 화면: 이 PC에 들어간 부품, 지금 판매 시세(시세 관리 값), 이번 판매가를 보여준다
+// - 판매 시세: 시세 관리 값 그대로 (여기서 못 고침)
+// - 이번 판매가: 이 PC를 팔 때만 쓰는 가격 (줄 전체 금액). 비워두면 시세 그대로
+//   "13000"처럼 금액을 쳐도 되고, "-3000" / "+3000"처럼 쳐면 시세에서 빼고 더한다
+// PC 판매가(아래 판매가 칸)는 따로 직접 정한다. [합계 넣기]로 이번 판매가 합계를 넣을 수 있다.
+function loadEditParts(pcId) {
+    editPartsTotal = null;
+    editParts = [];
+    $("#editPartRows").html('<tr><td colspan="4" class="pc-muted">불러오는 중...</td></tr>');
+    $("#editPartTotal, #editDealTotal").text("-");
+    $("#editPartMissing").text("");
+    $("#editPartInfo").show();
+
+    $.ajax({
+        url: "/api/v1/pcs/" + pcId + "/parts",
+        type: "GET",
+        dataType: "JSON",
+        success: function (parts) {
+            // 응답이 오기 전에 다른 PC를 눌렀으면 무시 (늦게 온 응답이 덮어쓰지 않게)
+            if (editingPcId !== pcId) return;
+            renderEditParts(parts);
+        },
+        error: function (xhr) {
+            if (editingPcId !== pcId) return;
+            $("#editPartRows").html('<tr><td colspan="4" class="pc-muted">부품 구성을 불러오지 못했어요. (' + xhr.status + ')</td></tr>');
+            if (xhr.status === 401) handleAdminError(xhr, "");
+        }
+    });
+}
+
+function renderEditParts(parts) {
+    const $tbody = $("#editPartRows").empty();
+    editParts = parts;
+
+    if (parts.length === 0) {
+        // 부품 고르기 기능 전에 등록한 PC (이름·스펙·가격만 있음)
+        $tbody.append('<tr><td colspan="4" class="pc-muted">부품 구성 없이 등록된 PC예요.</td></tr>');
+        updateEditTotals();
+        return;
+    }
+
+    const labelByType = {};
+    PART_TYPES.forEach(function (p) { labelByType[p.type] = p.label; });
+
+    parts.forEach(function (p, i) {
+        const $tr = $("<tr>").attr("data-idx", i);
+        $tr.append($('<td class="pc-part-type">').text(labelByType[p.itemType] || p.itemType || "-"));
+        // 수량이 2개 이상일 때만 이름 옆에 ×2
+        $tr.append($("<td>").text(p.modelName + (p.quantity > 1 ? " ×" + p.quantity : "")));
+
+        if (p.sellPrice == null) {
+            $tr.append($('<td class="num pc-muted">').text("시세 없음"));
+        } else {
+            // 2개 이상이면 "16,000원 (8,000원 ×2)", 1개면 금액만
+            const text = p.subtotal.toLocaleString("ko-KR") + "원"
+                + (p.quantity > 1 ? " (" + p.sellPrice.toLocaleString("ko-KR") + "원 ×" + p.quantity + ")" : "");
+            $tr.append($('<td class="num">').text(text));
+        }
+
+        // 이번 판매가: 입력칸 + 시세와 차이 + [시세로]
+        $tr.append($('<td>').append($('<div class="pc-deal">')
+            .append($('<input type="text" class="pc-deal-input" inputmode="numeric" autocomplete="off">')
+                .attr("placeholder", p.sellPrice == null ? "금액 입력" : "-3000 / +3000"))
+            .append($('<span class="pc-deal-diff">'))
+            .append($('<button type="button" class="pc-mini-btn pc-deal-reset" title="시세 그대로로 되돌리기">시세로</button>'))));
+
+        $tbody.append($tr);
+        refreshDealRow($tr);
+    });
+
+    updateEditTotals();
+}
+
+// 이번 판매가 줄 하나 다시 그리기 (입력칸 값, 시세와 차이, [시세로] 버튼)
+function refreshDealRow($tr) {
+    const p = editParts[$tr.data("idx")];
+    const effective = dealOf(p);
+    $tr.find(".pc-deal-input").val(effective == null ? "" : effective.toLocaleString("ko-KR"));
+
+    const $diff = $tr.find(".pc-deal-diff").removeClass("down up").text("");
+    const changed = p.dealPrice != null;
+    $tr.toggleClass("pc-deal-changed", changed);
+    $tr.find(".pc-deal-reset").toggle(changed);
+
+    if (changed && p.subtotal != null) {
+        const d = p.dealPrice - p.subtotal;
+        if (d !== 0) {
+            $diff.addClass(d < 0 ? "down" : "up")
+                .text((d > 0 ? "+" : "") + d.toLocaleString("ko-KR"));
+        }
+    }
+}
+
+// 이 줄을 이번에 얼마로 치는지: 이번 판매가가 있으면 그 값, 없으면 시세 소계 (둘 다 없으면 null)
+function dealOf(p) {
+    return (p.dealPrice != null) ? p.dealPrice : p.subtotal;
+}
+
+// 입력칸 값 해석해서 이번 판매가 정하기
+//   ""          -> 시세 그대로 (null)
+//   "13000"     -> 13,000원
+//   "-3000"     -> 시세 소계 - 3,000원
+//   "+3000"     -> 시세 소계 + 3,000원
+function applyDealInput($input) {
+    const $tr = $input.closest("tr");
+    const p = editParts[$tr.data("idx")];
+    const text = $input.val().replace(/[,\s원]/g, "");
+
+    let value;
+    if (text === "") {
+        value = null;
+    } else if (/^[+-]\d+$/.test(text)) {
+        if (p.subtotal == null) {
+            alert("판매 시세가 없는 부품이라 +/-로는 못 바꿔요. 금액을 그대로 입력해 주세요.");
+            refreshDealRow($tr);
+            return;
+        }
+        value = p.subtotal + Number(text);
+    } else if (/^\d+$/.test(text)) {
+        value = Number(text);
+    } else {
+        alert("금액(예: 13000)이나 -3000 / +3000 처럼 입력해 주세요.");
+        refreshDealRow($tr);
+        return;
+    }
+
+    if (value != null && value < 0) {
+        alert("이번 판매가는 0원보다 작을 수 없어요.");
+        refreshDealRow($tr);
+        return;
+    }
+
+    // 시세랑 똑같은 금액이면 "시세 그대로"로 본다
+    p.dealPrice = (value != null && value === p.subtotal) ? null : value;
+    refreshDealRow($tr);
+    updateEditTotals();
+}
+
+// 수정 화면 합계: 판매 시세 합계, 이번 판매가 합계
+function updateEditTotals() {
+    if (editParts.length === 0) {
+        editPartsTotal = null;
+        $("#editPartTotal, #editDealTotal").text("-");
+        $("#editPartMissing").text("");
+        updatePriceDiff();
+        return;
+    }
+
+    let sellTotal = 0;
+    let dealTotal = 0;
+    let missing = 0;
+    editParts.forEach(function (p) {
+        if (p.subtotal != null) sellTotal += p.subtotal;
+        const d = dealOf(p);
+        if (d == null) missing++; else dealTotal += d;
+    });
+
+    editPartsTotal = dealTotal;   // 판매가 차이는 이번 판매가 합계 기준
+    $("#editPartTotal").text(sellTotal.toLocaleString("ko-KR") + "원");
+    $("#editDealTotal").text(dealTotal.toLocaleString("ko-KR") + "원");
+    $("#editPartMissing").text(missing > 0 ? "가격이 없는 부품 " + missing + "개는 빠졌어요 (시세 관리나 이번 판매가에 넣을 수 있어요)" : "");
+    updatePriceDiff();
 }
 
 // ===== 부품 고르기 =====
@@ -667,20 +866,19 @@ function afterPartsChanged() {
 }
 
 // 판매가가 추천가보다 얼마나 높은지/낮은지
+// (수정할 때는 이번 판매가 합계와 비교한다)
 function updatePriceDiff() {
-    if (editingPcId !== null) {
-        $("#priceDiff").text("");
-        return;
-    }
+    const isEdit = editingPcId !== null;
+    const base = isEdit ? editPartsTotal : recommendTotal().total;
     const text = $("#pcPrice").val();
-    const r = recommendTotal();
-    if (text === "" || r.total === 0) {
+    if (text === "" || !base) {
         $("#priceDiff").text("");
         return;
     }
-    const diff = Number(text) - r.total;
+    const diff = Number(text) - base;
     const sign = diff > 0 ? "+" : "";
-    $("#priceDiff").text("추천가보다 " + sign + diff.toLocaleString("ko-KR") + "원");
+    $("#priceDiff").text((isEdit ? "이번 판매가 합계보다 " : "추천가보다 ")
+        + sign + diff.toLocaleString("ko-KR") + "원");
 }
 
 // ===== 임시저장 (등록 중에만) =====
@@ -821,6 +1019,11 @@ function savePc() {
     if (!isEdit) {
         body.parts = parts.map(function (s) {
             return { modelId: s.option.modelId, quantity: s.qty };
+        });
+    } else if (editParts.length > 0) {
+        // 수정: 부품 줄마다 이번 판매가 (null = 시세 그대로)
+        body.partPrices = editParts.map(function (p) {
+            return { pcPartId: p.pcPartId, dealPrice: p.dealPrice };
         });
     }
 

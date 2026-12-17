@@ -34,6 +34,12 @@ public class CompletePcPartEntity {
     @Column(name = "sell_price")
     private Integer sellPrice;
 
+    // 이번 판매가: 이 PC를 팔 때만 이 줄을 얼마로 칠지 (수량 전체 합친 금액)
+    // null이면 시세 그대로. 값이 있어도 시세 관리(MARKET_PRICE) 값은 안 바뀐다.
+    // 예) 램 ×2, 시세 8,000원 -> 보통은 16,000원, 3천원 빼주면 13,000원
+    @Column(name = "deal_price")
+    private Integer dealPrice;
+
     // 기록만 하고 고치지 않는 테이블이라 upd_dt 없이 reg_dt만 둔다 (INVENTORY_HISTORY와 같은 방식)
     @Column(name = "reg_dt", nullable = false, updatable = false)
     private LocalDateTime regDt;
@@ -44,5 +50,11 @@ public class CompletePcPartEntity {
         this.quantity = quantity;
         this.sellPrice = sellPrice;
         this.regDt = LocalDateTime.now();   // DB DEFAULT 대신 자바에서 넣는다
+    }
+
+    // 이번 판매가 바꾸기 (null을 넣으면 "시세 그대로"로 되돌림)
+    // @Transactional 안에서 부르면 변경 감지로 UPDATE된다 (save() 필요 없음)
+    public void changeDealPrice(Integer dealPrice) {
+        this.dealPrice = dealPrice;
     }
 }

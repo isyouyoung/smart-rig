@@ -1,5 +1,6 @@
 package com.smartrig.service;
 
+import com.smartrig.dto.CompletePcPartResponseDTO;
 import com.smartrig.dto.CompletePcResponseDTO;
 import com.smartrig.dto.CompletePcCreateRequestDTO;
 import com.smartrig.dto.CompletePcUpdateRequestDTO;
@@ -23,4 +24,7 @@ public interface ICompletePcService {
 
     // PC 등록 화면에서 고를 부품 목록 (판매 시세 + 재고, 매입가 없음)
     List<PcPartOptionDTO> getPartOptions();
+
+    // 판매 PC 한 대에 들어간 부품 목록 (등록 당시 판매 시세, 수정 화면에서 보여주기용)
+    List<CompletePcPartResponseDTO> getPcParts(Long pcId);
 }

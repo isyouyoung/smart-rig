@@ -1,5 +1,6 @@
 package com.smartrig.controller;
 
+import com.smartrig.dto.CompletePcPartResponseDTO;
 import com.smartrig.dto.CompletePcResponseDTO;
 import com.smartrig.service.ICompletePcService;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,13 @@ public class CompletePcController {
     @GetMapping("/part-options")
     public ResponseEntity<List<PcPartOptionDTO>> getPartOptions() {
         return ResponseEntity.ok(completePcService.getPartOptions());
+    }
+
+    // 판매 PC 한 대에 들어간 부품 목록 + 등록 당시 판매 시세 (관리자만: /api/v1/pcs/** 는 ADMIN만)
+    // 수정 화면에서 "이 판매가가 어떻게 나왔는지" 보여줄 때 쓴다
+    @GetMapping("/{pcId}/parts")
+    public ResponseEntity<List<CompletePcPartResponseDTO>> getPcParts(@PathVariable Long pcId) {
+        return ResponseEntity.ok(completePcService.getPcParts(pcId));
     }
 
     // 판매 PC 삭제 (관리자만: SecurityConfig에서 막음)

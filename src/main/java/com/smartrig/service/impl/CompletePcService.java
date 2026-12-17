@@ -1,6 +1,7 @@
 package com.smartrig.service.impl;
 
 import com.smartrig.dto.CompletePcCreateRequestDTO;
+import com.smartrig.dto.CompletePcPartResponseDTO;
 import com.smartrig.dto.CompletePcResponseDTO;
 import com.smartrig.dto.CompletePcUpdateRequestDTO;
 import com.smartrig.dto.PcPartOptionDTO;
@@ -140,6 +141,21 @@ public class CompletePcService implements ICompletePcService {
         entity.update(dto.name(), dto.specs(), dto.price());
         entity.changeStatus(dto.status());
 
+        // 부품 줄마다 이번 판매가 (보냈을 때만)
+        if (dto.partPrices() != null && !dto.partPrices().isEmpty()) {
+            Map<Long, CompletePcPartEntity> partById = completePcPartRepository.findByPcId(pcId).stream()
+                    .collect(Collectors.toMap(CompletePcPartEntity::getPcPartId, p -> p));
+
+            for (CompletePcUpdateRequestDTO.PartDealPrice pp : dto.partPrices()) {
+                CompletePcPartEntity part = partById.get(pp.pcPartId());
+                // 다른 PC의 부품 줄 번호를 보내면 막는다 (이 PC 줄만 고칠 수 있게)
+                if (part == null) {
+                    throw new IllegalStateException("이 PC의 부품 줄이 아닙니다. 줄 번호: " + pp.pcPartId());
+                }
+                part.changeDealPrice(pp.dealPrice());   // 변경 감지로 UPDATE
+            }
+        }
+
         // 계좌 장부 맞추기 (같은 트랜잭션이라 수정이 실패하면 장부 기록도 같이 취소)
         //   판매중 -> 판매완료 : 판매가 입금
         //   판매완료 -> 판매중/예약중 : 받은 돈 출금 (환불)
@@ -181,6 +197,51 @@ public class CompletePcService implements ICompletePcService {
         // 부품 구성 먼저 지우고 PC를 지운다 (외래키 때문에 순서가 중요)
         completePcPartRepository.deleteAll(parts);
         completePcRepository.delete(entity);
+    }
+
+    // 판매 PC 한 대에 들어간 부품 목록 (수정 화면에서 부품별 시세 보여주기용)
+    // 가격은 지금 시세 관리(MARKET_PRICE)에 있는 판매 시세를 쓴다.
+    // 시세 관리에서 판매 시세를 고치면 수정 화면에도 고친 값이 나온다.
+    // (COMPLETE_PC_PART.sell_price에 등록 당시 값도 남아 있지만 화면에는 안 쓴다)
+    @Override
+    public List<CompletePcPartResponseDTO> getPcParts(Long pcId) {
+
+        // 없는 PC 번호면 빈 목록 대신 404로 알려준다 (GlobalExceptionHandler가 처리)
+        if (!completePcRepository.existsById(pcId)) {
+            throw new NoSuchElementException("PC가 존재하지 않습니다. ID: " + pcId);
+        }
+
+        // pc_part_id 순서 = 등록할 때 화면에서 고른 순서
+        List<CompletePcPartEntity> parts = completePcPartRepository.findByPcId(pcId);
+
+        // 부품 이름·종류는 MODEL에서 한 번에 가져온다 (부품마다 findById 하지 않게)
+        Map<Long, ModelEntity> modelById = modelRepository
+                .findAllById(parts.stream().map(CompletePcPartEntity::getModelId).toList())
+                .stream()
+                .collect(Collectors.toMap(ModelEntity::getModelId, m -> m));
+
+        // 지금 판매 시세도 한 번에 가져온다 (시세가 없는 부품은 Map에 안 들어감 -> null)
+        Map<Long, Integer> sellByModel = marketPriceRepository
+                .findByModelIdIn(modelById.keySet()).stream()
+                .filter(mp -> mp.getSellPrice() != null)
+                .collect(Collectors.toMap(MarketPriceEntity::getModelId, MarketPriceEntity::getSellPrice));
+
+        return parts.stream()
+                .map(p -> {
+                    ModelEntity m = modelById.get(p.getModelId());
+                    Integer sell = sellByModel.get(p.getModelId());
+                    Integer subtotal = (sell == null) ? null : sell * p.getQuantity();
+                    return new CompletePcPartResponseDTO(
+                            p.getPcPartId(),
+                            m == null ? null : m.getItemType(),
+                            m == null ? "(삭제된 부품 #" + p.getModelId() + ")" : m.getModelName(),
+                            p.getQuantity(),
+                            sell,
+                            subtotal,
+                            p.getDealPrice()
+                    );
+                })
+                .toList();
     }
 
     // PC 등록 화면에서 고를 부품 목록: 이름 + 판매 시세 + 재고 (매입가는 안 보낸다)

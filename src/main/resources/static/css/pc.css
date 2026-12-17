@@ -368,3 +368,39 @@
     color: var(--sub);
     font-size: 0.9rem;
 }
+
+/* ===== PC 수정: 이번 판매가 ===== */
+.cpu-page .pc-deal {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.cpu-page #pcForm .pc-part-table input.pc-deal-input {
+    width: 110px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 시세와 다르게 고친 줄: 입력칸 테두리를 구리색으로 */
+.cpu-page #pcForm .pc-part-table tr.pc-deal-changed input.pc-deal-input {
+    border-color: var(--copper);
+    font-weight: 600;
+}
+
+/* 시세와 차이: 싸게(-)는 빨강, 비싸게(+)는 초록 */
+.cpu-page .pc-deal-diff {
+    min-width: 4.5em;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.cpu-page .pc-deal-diff.down { color: #c0392b; }
+.cpu-page .pc-deal-diff.up { color: var(--pcb); }
+
+/* 합계 줄에서 판매 시세 합계는 작게 (이번 판매가 합계가 주인공) */
+.cpu-page .pc-sum-value.pc-sum-sub {
+    color: var(--sub);
+    font-size: 1rem;
+}

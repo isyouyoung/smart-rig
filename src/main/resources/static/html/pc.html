@@ -69,6 +69,30 @@
         부품 구성은 수정할 수 없어요. 부품을 바꾸려면 삭제 후 다시 등록해 주세요. (판매중인 PC를 삭제하면 부품 재고가 돌아와요)
     </p>
 
+    <!-- 수정할 때만: 이 PC에 들어간 부품, 지금 판매 시세, 이번 판매가(이 PC 팔 때만 쓰는 가격) - pc.js가 채운다 -->
+    <div id="editPartInfo" class="pc-part-section" style="display:none">
+        <table class="pc-part-table">
+            <thead>
+            <tr>
+                <th>부품</th>
+                <th>이름</th>
+                <th>판매 시세</th>
+                <th>이번 판매가 (줄 전체, -3000 / +3000 가능)</th>
+            </tr>
+            </thead>
+            <tbody id="editPartRows"></tbody>
+        </table>
+
+        <div class="pc-sum">
+            <span class="pc-sum-label">판매 시세 합계</span>
+            <strong id="editPartTotal" class="pc-sum-value pc-sum-sub">-</strong>
+            <span class="pc-sum-label">이번 판매가 합계</span>
+            <strong id="editDealTotal" class="pc-sum-value">-</strong>
+            <button type="button" id="btnUseDealTotal" class="pc-mini-btn">판매가에 넣기</button>
+            <span id="editPartMissing" class="pc-sum-notice"></span>
+        </div>
+    </div>
+
     <textarea id="pcSpecs" placeholder="스펙 (부품을 고르면 자동으로 채워져요. 직접 고쳐도 돼요)"></textarea>
     <button type="button" id="btnAutoSpecs" class="pc-mini-btn pc-auto-specs">스펙 다시 자동 작성</button>
 
