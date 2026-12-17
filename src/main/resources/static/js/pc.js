@@ -120,6 +120,22 @@ $(function () {
     $("#pcList").on("click", ".pc-delete-btn", function () {
         deletePc($(this));
     });
+    $("#pcList").on("click", ".pc-post-btn", function () {
+        openSalePost($(this).data("pc"));
+    });
+
+    // 판매글 창: 복사, 닫기, 바깥 누르면 닫기, Esc로 닫기
+    $("#btnCopyPost").on("click", copySalePost);
+    $("#btnCopyTitle").on("click", function () {
+        copyText($("#postTitle").val(), "제목을 복사했어요.");
+    });
+    $("#btnClosePost").on("click", closeSalePost);
+    $("#postModal").on("click", function (event) {
+        if (event.target === this) closeSalePost();
+    });
+    $(document).on("keydown", function (event) {
+        if (event.key === "Escape" && $("#postModal").is(":visible")) closeSalePost();
+    });
 
     // 부품 줄: 이름 고르기, 수량, 지우기, 판매 시세 바로 입력
     $("#partRows").on("input change", ".pc-part-input", function () {
@@ -1100,7 +1116,9 @@ function renderPcList(pcList) {
                 .data("pc", pc);
             const $deleteBtn = $('<button type="button" class="pc-delete-btn">삭제</button>')
                 .data("pc", pc);
-            $row.append($("<td>").append($editBtn, " ", $deleteBtn));
+            const $postBtn = $('<button type="button" class="pc-edit-btn pc-post-btn">판매글</button>')
+                .data("pc", pc);
+            $row.append($("<td>").append($postBtn, " ", $editBtn, " ", $deleteBtn));
         }
 
         if (pc.status === "SOLD_OUT") {
@@ -1146,6 +1164,155 @@ function deletePc($btn) {
             $btn.prop("disabled", false);
         }
     });
+}
+
+// ===== 판매글 (당근에 올릴 글) =====
+// 정해둔 양식에 부품 이름을 끼워 넣는다 (AI 없이 빈칸 채우기)
+// 실제 이름·클럭·게임 이름 같은 건 창에서 직접 고쳐서 복사하면 된다
+
+function openSalePost(pc) {
+    $("#postTitle").val(pc.name);
+    $("#postBody").val("불러오는 중...");
+    $("#postCopied").text("");
+    $("#postModal").css("display", "flex");
+
+    $.ajax({
+        url: "/api/v1/pcs/" + pc.pcId + "/parts",
+        type: "GET",
+        dataType: "JSON",
+        success: function (parts) {
+            $("#postBody").val(buildSalePost(pc, parts));
+        },
+        error: function (xhr) {
+            closeSalePost();
+            handleAdminError(xhr, "부품 구성을 불러오지 못했습니다.");
+        }
+    });
+}
+
+function closeSalePost() {
+    $("#postModal").hide();
+}
+
+// 판매글 본문 만들기
+function buildSalePost(pc, parts) {
+    // 부품 종류별로 모으기 (램처럼 여러 줄일 수 있어서 배열)
+    const by = {};
+    parts.forEach(function (p) {
+        (by[p.itemType] = by[p.itemType] || []).push(p);
+    });
+    const first = function (type) { return by[type] ? by[type][0] : null; };
+    const qty = function (p) { return p.quantity > 1 ? " ×" + p.quantity : ""; };
+    // 이름에 이미 그 단어가 있으면 또 붙이지 않는다 ("SSD 120GB SSD" 안 되게)
+    const withWord = function (name, word) {
+        return name.toLowerCase().indexOf(word.toLowerCase()) !== -1 ? name : name + " " + word;
+    };
+
+    // 부품 구성 없이 등록한 예전 PC: 스펙 글을 그대로 쓴다
+    if (parts.length === 0) {
+        return "사양\n" + pc.specs.split(" / ").join("\n");
+    }
+
+    const cpu = first("CPU");
+    const isIntel = cpu && /intel|인텔/i.test(cpu.manufacturer || "");
+    const isAmd = cpu && /amd/i.test(cpu.manufacturer || "");
+    const gen = (cpu && /^\d+$/.test(cpu.generation || "")) ? cpu.generation + "세대" : "";
+
+    const lines = ["사양"];
+
+    // CPU : 9세대 i5-9400F 프로세서
+    if (cpu) {
+        lines.push("CPU : " + (gen ? gen + " " : "") + cpu.modelName + " 프로세서");
+    }
+    // 메인보드, 램, SSD, HDD, 그래픽카드, 파워, 케이스
+    (by["BOARD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "메인보드")); });
+
+    const rams = by["RAM"] || [];
+    rams.forEach(function (p) { lines.push(withWord(p.modelName, "램") + qty(p)); });
+    if (rams.length > 1 || (rams[0] && rams[0].quantity > 1)) {
+        // 램이 2개 이상이면 총 용량도 (이름에서 "8GB" 읽어서 계산, 못 읽으면 생략)
+        let total = 0, known = true;
+        rams.forEach(function (p) {
+            const m = p.modelName.match(/(\d+)\s*GB/i);
+            if (m) total += Number(m[1]) * p.quantity; else known = false;
+        });
+        if (known) lines.push("(램 총 " + total + "GB)");
+    }
+
+    (by["SSD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "SSD") + qty(p)); });
+    (by["HDD"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "HDD") + qty(p)); });
+
+    const vga = first("VGA");
+    lines.push(vga ? withWord(vga.modelName, "그래픽카드") : "내장그래픽");
+
+    (by["POWER"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "파워")); });
+    (by["CASE"] || []).forEach(function (p) { lines.push(withWord(p.modelName, "케이스")); });
+
+    // ----- 본문 -----
+    lines.push("");
+    if (isIntel && gen) lines.push("인텔 " + gen + " 컴퓨터입니다");
+    else if (isAmd) lines.push("AMD 라이젠 컴퓨터입니다");
+    else lines.push("컴퓨터입니다");
+    lines.push("사무용으로 좋고 간단한 게임 가능합니다");
+    lines.push("게임은 ○○ ○○ 잘 됩니다");
+
+    if (by["SSD"]) {
+        lines.push("");
+        lines.push("SSD 있어서 느리지않고 좋습니다");
+        lines.push("속도 사진으로 확인하세요");
+    }
+
+    if (vga) {
+        lines.push("");
+        lines.push("그래픽카드는 " + vga.modelName + " 입니다");
+        lines.push("간단한 게임이나 ○○ 게임 되고 듀얼모니터");
+        lines.push("세팅도 가능합니다");
+    }
+
+    const pcCase = first("CASE");
+    if (pcCase) {
+        lines.push("");
+        lines.push("케이스는 " + pcCase.modelName + " 입니다");
+    }
+
+    const monitor = first("MONITOR");
+    const extras = [["KEYBOARD", "키보드"], ["MOUSE", "마우스"], ["SPEAKER", "스피커"]]
+        .filter(function (e) { return by[e[0]]; });
+    if (monitor || extras.length > 0) lines.push("");
+    if (monitor) lines.push("모니터는 " + monitor.modelName + " 입니다");
+    if (extras.length > 0) {
+        // 키보드 마우스는 ○○, ○○ 입니다
+        lines.push(extras.map(function (e) { return e[1]; }).join(" ")
+            + "는 " + extras.map(function (e) { return first(e[0]).modelName; }).join(", ") + " 입니다");
+    }
+
+    return lines.join("\n");
+}
+
+// 제목과 본문을 한 번에 복사 (당근은 제목 칸이 따로라서 제목은 첫 줄로 넣고, 따로 복사 버튼도 둔다)
+function copySalePost() {
+    copyText($("#postBody").val(), "본문을 복사했어요. 당근 글쓰기에 붙여넣으세요.");
+}
+
+// 클립보드 복사: 최신 방식(https, localhost에서만 됨) -> 안 되면 옛날 방식
+function copyText(text, doneMsg) {
+    const done = function () { $("#postCopied").text(doneMsg); };
+    const fallback = function () {
+        const $tmp = $("<textarea>").val(text).css({ position: "fixed", top: "-1000px" }).appendTo("body");
+        $tmp[0].select();
+        try {
+            document.execCommand("copy");
+            done();
+        } catch (e) {
+            $("#postCopied").text("복사가 안 됐어요. 글을 직접 드래그해서 복사해 주세요.");
+        }
+        $tmp.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+        fallback();
+    }
 }
 
 // 관리자 작업 실패 공통 처리 (적어둔 내용은 임시저장으로 지킨다)

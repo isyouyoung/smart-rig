@@ -6,6 +6,8 @@ package com.smartrig.dto;
 public record CompletePcPartResponseDTO(
         Long pcPartId,       // 부품 줄 번호 -> 이번 판매가를 저장할 때 어느 줄인지 알려주는 데 쓴다
         String itemType,     // 부품 종류 (CPU, BOARD, RAM ...) -> 화면에서 "메인보드"처럼 바꿔서 보여준다
+        String manufacturer, // 제조사 (CPU는 Intel/AMD) -> 판매글에서 "인텔 9세대" 같은 문구 만들 때 씀
+        String generation,   // 세대·종류 (CPU는 "9" 같은 세대 숫자) -> 판매글용
         String modelName,    // 부품 이름
         Integer quantity,    // 수량
         Integer sellPrice,   // 지금 판매 시세 (개당). 시세가 없으면 null

@@ -234,6 +234,8 @@ public class CompletePcService implements ICompletePcService {
                     return new CompletePcPartResponseDTO(
                             p.getPcPartId(),
                             m == null ? null : m.getItemType(),
+                            m == null ? null : m.getManufacturer(),
+                            m == null ? null : m.getGeneration(),
                             m == null ? "(삭제된 부품 #" + p.getModelId() + ")" : m.getModelName(),
                             p.getQuantity(),
                             sell,

@@ -126,6 +126,28 @@
 
 </main>
 
+<!-- 판매글 창 (관리자 [판매글] 버튼): pc.js가 양식에 부품 이름을 채워 넣는다. 여기서 고친 뒤 복사 -->
+<div id="postModal" class="pc-modal" style="display:none">
+    <div class="pc-modal-box" role="dialog" aria-labelledby="postModalTitle">
+        <h3 id="postModalTitle">판매글</h3>
+
+        <label class="pc-modal-label" for="postTitle">제목</label>
+        <div class="pc-post-title">
+            <input type="text" id="postTitle">
+            <button type="button" id="btnCopyTitle" class="pc-mini-btn">제목 복사</button>
+        </div>
+
+        <label class="pc-modal-label" for="postBody">본문 (○○은 직접 채워 주세요)</label>
+        <textarea id="postBody" rows="22"></textarea>
+
+        <div class="pc-modal-actions">
+            <span id="postCopied" class="pc-post-copied"></span>
+            <button type="button" id="btnCopyPost" class="pc-modal-primary">본문 복사</button>
+            <button type="button" id="btnClosePost" class="pc-modal-secondary">닫기</button>
+        </div>
+    </div>
+</div>
+
 <script src="/js/pc.js"></script>
 
 </body>
