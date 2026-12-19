@@ -2,12 +2,20 @@ package com.smartrig.service.impl;
 
 import com.smartrig.dto.LedgerEntryRequestDTO;
 import com.smartrig.dto.LedgerResponseDTO;
+import com.smartrig.dto.StockValueRequestDTO;
 import com.smartrig.repository.AccountLedgerRepository;
+import com.smartrig.repository.CompletePcRepository;
+import com.smartrig.repository.MarketPriceRepository;
+import com.smartrig.repository.StockRepository;
+import com.smartrig.repository.StockValuationRepository;
 import com.smartrig.repository.UserInfoRepository;
 import com.smartrig.repository.entity.AccountLedgerEntity;
 import com.smartrig.repository.entity.CompletePcEntity;
 import com.smartrig.repository.entity.LedgerType;
+import com.smartrig.repository.entity.MarketPriceEntity;
 import com.smartrig.repository.entity.PcStatus;
+import com.smartrig.repository.entity.StockEntity;
+import com.smartrig.repository.entity.StockValuationEntity;
 import com.smartrig.repository.entity.UserInfoEntity;
 import com.smartrig.service.ILedgerService;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +24,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +33,10 @@ public class LedgerService implements ILedgerService {
 
     private final AccountLedgerRepository accountLedgerRepository;
     private final UserInfoRepository userInfoRepository;
+    private final StockRepository stockRepository;           // 재고 자산 계산용
+    private final MarketPriceRepository marketPriceRepository;
+    private final CompletePcRepository completePcRepository;
+    private final StockValuationRepository stockValuationRepository;
     private final PasswordEncoder passwordEncoder;   // SecurityConfig의 BCrypt
 
     // ===== 화면용 (비밀번호 필요) =====
@@ -41,6 +55,21 @@ public class LedgerService implements ILedgerService {
 
         accountLedgerRepository.save(
                 AccountLedgerEntity.of(dto.type(), dto.amount(), dto.description().trim(), null));
+
+        return buildResponse();
+    }
+
+    // 부품 재고 평가액 덮어쓰기 (더티 체킹: findById -> update -> 트랜잭션 끝에 UPDATE)
+    @Transactional
+    @Override
+    public LedgerResponseDTO updateStockValue(String userId, StockValueRequestDTO dto) {
+        checkPassword(userId, dto.password());
+
+        findStockValuation().update(dto.amount());
+
+        // 더티 체킹 UPDATE는 원래 트랜잭션이 끝날 때 나간다.
+        // 그런데 수정일(upd_dt)은 UPDATE가 나갈 때 채워져서, 바로 아래 응답에 새 수정일을 담으려고 여기서 먼저 내보낸다.
+        stockValuationRepository.flush();
 
         return buildResponse();
     }
@@ -126,8 +155,51 @@ public class LedgerService implements ILedgerService {
 
         long balance = all.stream().mapToLong(AccountLedgerEntity::signedAmount).sum();
 
+        // ----- 부품 재고: 총 자산에는 직접 입력한 값을 쓴다 -----
+        StockValuationEntity valuation = findStockValuation();
+
+        // ----- 참고용 예상 재고 가치 = Σ 매입 시세 × 수량 -----
+        // 판매 PC에 들어간 부품은 등록할 때 재고에서 이미 빠졌으니 여기서 겹쳐 세지 않는다.
+        List<StockEntity> stocks = stockRepository.findAll().stream()
+                .filter(s -> s.getQuantity() != null && s.getQuantity() > 0)
+                .toList();
+
+        // model_id -> 매입 시세 (시세 줄이 없거나 price가 NULL이면 맵에 없음)
+        Map<Long, Integer> buyPrice = marketPriceRepository
+                .findByModelIdIn(stocks.stream().map(StockEntity::getModelId).toList())
+                .stream()
+                .filter(p -> p.getPrice() != null)
+                .collect(Collectors.toMap(MarketPriceEntity::getModelId, MarketPriceEntity::getPrice));
+
+        long expectedStockValue = 0;
+        int noPriceStockCount = 0;
+        for (StockEntity s : stocks) {
+            Integer price = buyPrice.get(s.getModelId());
+            if (price == null) {
+                noPriceStockCount++;      // 시세 없음 -> 계산에서 빼고 개수만 센다
+                continue;
+            }
+            expectedStockValue += (long) price * s.getQuantity();
+        }
+
+        // ----- 판매중 + 예약중 PC: 지금 판매가 그대로 -----
+        // 가격을 고치면 그 가격으로 바로 바뀐다.
+        List<CompletePcEntity> salePcs =
+                completePcRepository.findByStatusIn(List.of(PcStatus.SALE, PcStatus.RESERVED));
+        long salePcValue = salePcs.stream().mapToLong(CompletePcEntity::getPrice).sum();
+
         return new LedgerResponseDTO(balance,
+                valuation.getAmount(), valuation.getUpdDt(),
+                expectedStockValue, noPriceStockCount,
+                salePcValue, salePcs.size(),
                 all.stream().map(LedgerResponseDTO.Row::from).toList());
+    }
+
+    // 부품 재고 평가액 줄 (테이블 만들 때 SQL로 넣어 둔 valuation_id = 1)
+    private StockValuationEntity findStockValuation() {
+        return stockValuationRepository.findById(StockValuationEntity.ONLY_ID)
+                .orElseThrow(() -> new IllegalStateException(
+                        "STOCK_VALUATION 테이블에 valuation_id = 1 줄이 없어요. 처음 만든 SQL의 INSERT를 실행해 주세요."));
     }
 
     // description 칸이 255자라서 넘치면 자른다

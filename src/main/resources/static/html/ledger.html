@@ -42,6 +42,55 @@
             <button type="button" id="btnLock" class="ledger-lock-btn">잠그기</button>
         </div>
 
+        <!-- 총 자산 = 계좌 잔액 + 부품 재고 가치 + 판매중·예약중 PC -->
+        <div class="ledger-asset">
+            <div class="ledger-asset-total">
+                <span class="ledger-balance-label">총 자산</span>
+                <strong id="totalAsset" class="ledger-asset-total-value">0원</strong>
+            </div>
+            <ul class="ledger-asset-list">
+                <li>
+                    <span>계좌 잔액 <small>(바로 쓸 수 있는 돈)</small></span>
+                    <b id="assetBalance">0원</b>
+                </li>
+                <li class="ledger-asset-stock">
+                    <span>부품 재고 <small>(직접 입력)</small></span>
+                    <b id="assetStock">0원</b>
+                </li>
+                <!-- 부품 재고 직접 입력 + 참고용 예상 금액 -->
+                <li class="ledger-asset-input">
+                    <form id="stockValueForm" autocomplete="off">
+                        <input type="number" id="stockValueInput" placeholder="부품 재고 금액 (원)" min="0" step="1000">
+                        <button type="submit" id="btnStockValue">저장</button>
+                    </form>
+                    <p class="ledger-asset-ref">
+                        참고: 매입 시세 기준 예상 <b id="expectedStock">0원</b>
+                        <span id="expectedNoPrice"></span>
+                        <span id="stockValueUpd"></span>
+                    </p>
+                </li>
+                <li>
+                    <span>판매중·예약중 PC <small id="assetPcCount">(0대, 판매가 그대로)</small></span>
+                    <b id="assetPc">0원</b>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 월별 마감: 기록 목록으로 화면(JS)에서 계산한다. 서버 수정 없음 -->
+        <h2 class="ledger-sub-title">월별 마감</h2>
+        <table id="monthTable" class="ledger-month">
+            <thead>
+            <tr>
+                <th>월</th>
+                <th>들어온 돈</th>
+                <th>나간 돈</th>
+                <th>마감 잔액</th>
+                <th>전월 대비</th>
+            </tr>
+            </thead>
+            <tbody id="monthList"></tbody>
+        </table>
+
         <!-- 직접 입금/출금: 처음 시작 금액, 기타 지출 등 -->
         <form id="entryForm" class="ledger-entry" autocomplete="off">
             <select id="entryType">

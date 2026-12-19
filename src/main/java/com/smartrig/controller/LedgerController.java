@@ -3,6 +3,7 @@ package com.smartrig.controller;
 import com.smartrig.dto.LedgerEntryRequestDTO;
 import com.smartrig.dto.LedgerResponseDTO;
 import com.smartrig.dto.LedgerViewRequestDTO;
+import com.smartrig.dto.StockValueRequestDTO;
 import com.smartrig.service.ILedgerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -36,5 +37,12 @@ public class LedgerController {
     public LedgerResponseDTO addEntry(@AuthenticationPrincipal Jwt jwt,
                                       @Valid @RequestBody LedgerEntryRequestDTO dto) {
         return ledgerService.addEntry(jwt.getSubject(), dto);
+    }
+
+    // POST /api/v1/ledger/stock-value : 부품 재고 평가액 직접 입력 -> 바뀐 총 자산 + 목록
+    @PostMapping("/stock-value")
+    public LedgerResponseDTO updateStockValue(@AuthenticationPrincipal Jwt jwt,
+                                              @Valid @RequestBody StockValueRequestDTO dto) {
+        return ledgerService.updateStockValue(jwt.getSubject(), dto);
     }
 }

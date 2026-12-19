@@ -216,3 +216,165 @@
     color: var(--sub);
     text-align: center;
 }
+
+/* ===== 월별 마감 표 ===== */
+.cpu-page .ledger-sub-title {
+    margin: 24px 0 0;
+    color: var(--pcb);
+    font-size: 1rem;
+}
+
+.cpu-page .ledger-month {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+}
+
+.cpu-page .ledger-month th {
+    padding: 8px 12px;
+    border-bottom: 2px solid var(--pcb);
+    color: var(--sub);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: right;
+}
+
+.cpu-page .ledger-month td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 첫 칸(월)만 왼쪽 정렬 */
+.cpu-page .ledger-month th:first-child,
+.cpu-page .ledger-month td:first-child {
+    text-align: left;
+}
+
+/* 마감 잔액은 진하게 (이 표의 핵심) */
+.cpu-page .ledger-month .ledger-running {
+    color: inherit;
+    font-weight: 600;
+}
+
+/* 전월 대비: 늘면 초록, 줄면 구리색 */
+.cpu-page .ledger-diff.in {
+    color: var(--pcb);
+    font-weight: 600;
+}
+
+.cpu-page .ledger-diff.out {
+    color: var(--copper);
+    font-weight: 600;
+}
+
+/* ===== 총 자산 ===== */
+.cpu-page .ledger-asset {
+    margin-top: 12px;
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--copper);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.cpu-page .ledger-asset-total {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.cpu-page .ledger-asset-total-value {
+    color: var(--pcb);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cpu-page .ledger-asset-total-value.minus {
+    color: var(--copper);
+}
+
+.cpu-page .ledger-asset-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cpu-page .ledger-asset-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--line);
+}
+
+.cpu-page .ledger-asset-list small {
+    color: var(--sub);
+    font-size: 0.8rem;
+}
+
+.cpu-page .ledger-asset-list b {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.cpu-page .ledger-asset-list li.ledger-asset-input {
+    display: block;
+    border-top: none;
+    padding-top: 0;
+}
+
+.cpu-page .ledger-asset-input form {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.cpu-page .ledger-asset-input input {
+    width: 180px;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: right;
+}
+
+.cpu-page .ledger-asset-input button {
+    padding: 6px 14px;
+    border: 1px solid var(--pcb);
+    border-radius: 6px;
+    background: var(--pcb);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.cpu-page .ledger-asset-input button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.cpu-page .ledger-asset-input input:focus-visible,
+.cpu-page .ledger-asset-input button:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+/* 참고용 예상 금액: 작고 흐리게 */
+.cpu-page .ledger-asset-ref {
+    margin: 6px 0 0;
+    color: var(--sub);
+    font-size: 0.85rem;
+    text-align: right;
+}
+
+.cpu-page .ledger-asset-ref b {
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
