@@ -17,8 +17,9 @@ public interface IInventoryService {
     // 여러 부품 한 번에 입고 (매입부품 등록). 하나라도 실패하면 전부 취소
     InventoryBulkInResponseDTO stockInBulk(InventoryBulkInRequestDTO dto);
 
-    // 최근 입출고 (대시보드용, 최신순 10줄. PC 조립 기록은 PC 1대 = 1줄로 묶음)
-    List<RecentActivityResponseDTO> getRecentHistory();
+    // 최근 부품 입출고 (대시보드용, 최신순)
+    // beforeId가 없으면 맨 위부터, 있으면 그 기록 번호 아래부터 size줄 ([더보기])
+    List<RecentActivityResponseDTO> getRecentHistory(Long beforeId, int size);
 
     // 입출고 기록 삭제 (관리자만). 기록만 지우고 재고 수량은 바꾸지 않는다. 지운 건수 반환
     int deleteHistory(InventoryHistoryDeleteRequestDTO dto);

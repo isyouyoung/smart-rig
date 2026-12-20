@@ -232,8 +232,15 @@ function startTokenTimer(remainSec) {
 // 지금 보고 있는 탭: PARTS(부품 입출고) / SALE / RESERVED / SOLD_OUT
 let currentTab = "PARTS";
 
-// 서버에서 최근 "부품" 입출고 10줄을 받아 목록을 그린다
+// 부품 입출고 한 번에 가져오는 줄 수 (처음 열 때, [더보기] 한 번 누를 때마다)
+const PART_PAGE_SIZE = 15;
+
+// 지금 목록 맨 아래에 있는 기록 번호. [더보기]는 이 번호 아래 기록을 가져온다
+let lastPartHistoryId = null;
+
+// 서버에서 최근 "부품" 입출고를 받아 목록을 처음부터 다시 그린다
 // (판매 PC 조립/삭제 기록은 서버에서 빼고 보내준다. 판매 PC는 옆 탭에서 본다)
+// 더 아래 기록은 [더보기]를 누를 때만 서버에 요청한다 -> loadMorePartHistory()
 function loadRecentHistory() {
 
     const $ul = $("#recentHistory");
@@ -241,6 +248,7 @@ function loadRecentHistory() {
     $.ajax({
         url: "/inventory/v1/recent",
         type: "GET",
+        data: { size: PART_PAGE_SIZE },
         dataType: "JSON"
     }).then(
         function (list) {
@@ -250,16 +258,15 @@ function loadRecentHistory() {
                 return;
             }
 
-            $ul.empty();
+            $ul.empty().scrollTop(0);
+            lastPartHistoryId = null;
 
             if (list.length === 0) {
                 $ul.append('<li class="recent-empty">아직 부품 입출고 기록이 없습니다.</li>');
                 return;
             }
 
-            list.forEach(function (item) {
-                $ul.append(makePartLine(item));
-            });
+            appendPartLines(list);
         },
         function (xhr) {
 
@@ -277,6 +284,64 @@ function loadRecentHistory() {
             }
         }
     );
+}
+
+// [더보기]: 지금 맨 아래 기록 다음부터 PART_PAGE_SIZE줄 더 가져와서 아래에 붙인다
+// 목록 상자 안에서 스크롤해서 이어서 볼 수 있다 (상자 높이는 그대로)
+function loadMorePartHistory($btn) {
+
+    $btn.prop("disabled", true).text("불러오는 중...");
+
+    $.ajax({
+        url: "/inventory/v1/recent",
+        type: "GET",
+        data: { beforeId: lastPartHistoryId, size: PART_PAGE_SIZE },
+        dataType: "JSON"
+    }).then(
+        function (list) {
+            if (currentTab !== "PARTS") {
+                return;
+            }
+            $btn.closest("li").remove();   // 예전 [더보기] 줄은 지우고, 붙인 뒤 맨 아래에 다시 단다
+            appendPartLines(list);
+        },
+        function (xhr) {
+            if (xhr.status === 401) {
+                alert("로그인이 만료되었습니다. 다시 로그인해 주세요.");
+                location.href = "/html/ss/login.html";
+                return;
+            }
+            $btn.prop("disabled", false).text("더보기 (다시 시도)");
+        }
+    );
+}
+
+// 받은 줄들을 목록 아래에 붙이고, 맨 아래에 [더보기] 또는 "마지막 기록" 표시를 단다
+// 받은 줄이 한 번에 가져오는 수보다 적으면 더 아래 기록이 없다는 뜻
+function appendPartLines(list) {
+
+    const $ul = $("#recentHistory");
+
+    list.forEach(function (item) {
+        $ul.append(makePartLine(item));
+    });
+
+    if (list.length > 0) {
+        lastPartHistoryId = list[list.length - 1].historyId;
+    }
+
+    if (list.length < PART_PAGE_SIZE) {
+        if (lastPartHistoryId !== null) {
+            $ul.append('<li class="recent-empty recent-end">마지막 기록이에요.</li>');
+        }
+        return;
+    }
+
+    const $more = $('<button type="button" class="recent-more">더보기</button>');
+    $more.on("click", function () {
+        loadMorePartHistory($(this));
+    });
+    $ul.append($('<li class="recent-more-row">').append($more));
 }
 
 // 부품 1건 줄: [입고] 부품이름 ...... +1  11/29 22:13

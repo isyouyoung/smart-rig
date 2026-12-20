@@ -5,6 +5,7 @@ import com.smartrig.dto.CompletePcResponseDTO;
 import com.smartrig.service.ICompletePcService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,9 +29,19 @@ public class CompletePcController {
 
     private final ICompletePcService completePcService;
 
+    // 판매 PC 목록 (누구나 볼 수 있음: SecurityConfig에서 GET /api/v1/pcs 만 permitAll)
+    //
+    // 로그인 안 한 손님이면 authentication이 null로 들어온다.
+    // 관리자(ROLE_ADMIN)일 때만 판매완료 기록까지 보내고, 손님에게는 판매중·예약중만 보낸다.
+    // (화면에서 숨기는 게 아니라 서버에서 아예 안 보내야 주소를 직접 쳐도 안 보인다)
     @GetMapping
-    public ResponseEntity<List<CompletePcResponseDTO>> getPcList() {
-        return ResponseEntity.ok(completePcService.getPcList());
+    public ResponseEntity<List<CompletePcResponseDTO>> getPcList(Authentication authentication) {
+
+        boolean isAdmin = authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+
+        return ResponseEntity.ok(completePcService.getPcList(isAdmin));
     }
 
     @PostMapping

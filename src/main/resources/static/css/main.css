@@ -505,6 +505,14 @@
     min-height: 0;
 }
 
+/* 대시보드 목록 상자 높이 고정: 4개 탭(부품 입출고/판매중/예약중/판매완료) 모두 같은 크기
+   내용이 많으면(더보기 포함) 상자는 그대로고 목록 안에 스크롤바가 생긴다
+   -> 상자가 늘어나서 오른쪽 부품 목록 버튼까지 같이 커지는 일이 없다
+   크기를 바꾸고 싶으면 이 숫자만 고치면 된다 */
+.main-page .split-dash .dash-card-wide {
+    height: 460px;
+}
+
 .main-page .split-dash .recent-list {
     flex: 1;
     min-height: 0;
@@ -610,4 +618,43 @@
 .main-page .admin-login-btn:hover {
     border-color: var(--pcb);
     color: inherit;
+}
+
+/* 부품 입출고 [더보기]: 목록 맨 아래 줄. 누르면 아래 기록을 더 붙이고, 목록 상자 안에서 스크롤한다 */
+.main-page .recent-list > li.recent-more-row {
+    border-bottom: none;
+    padding: 8px 0 4px;
+    text-align: center;
+}
+
+.main-page .recent-more {
+    width: 100%;
+    padding: 7px 0;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--sub);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.main-page .recent-more:hover {
+    border-color: var(--pcb);
+    color: var(--pcb);
+}
+
+.main-page .recent-more:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.main-page .recent-more:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+.main-page .recent-list li.recent-end {
+    border-bottom: none;
+    font-size: 0.85rem;
 }

@@ -17,6 +17,7 @@ import com.smartrig.repository.entity.StockEntity;
 import com.smartrig.service.IInventoryService;
 import com.smartrig.service.ILedgerService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -123,16 +124,22 @@ public class InventoryService implements IInventoryService {
         return new InventoryBulkInResponseDTO(dto.items().size(), totalQuantity, totalPrice);
     }
 
-    // 최근 "부품" 입출고 10줄 + 부품 이름
+    // 최근 "부품" 입출고 size줄 + 부품 이름 (beforeId가 있으면 그 기록 아래부터 = [더보기])
     // 판매 PC 조립/삭제 기록은 여기서 빼고, 판매 PC는 대시보드의 판매중/예약중/판매완료 탭에서 따로 본다
     // 조회만 하므로 readOnly (변경 감지를 안 해서 조금 가볍다)
     @Transactional(readOnly = true)
     @Override
-    public List<RecentActivityResponseDTO> getRecentHistory() {
+    public List<RecentActivityResponseDTO> getRecentHistory(Long beforeId, int size) {
 
-        // 1. 최근 부품 기록 10건 (메모가 "판매 PC #..."인 기록은 DB에서 걸러서 가져온다)
-        List<InventoryHistoryEntity> histories =
-                inventoryHistoryRepository.findTop10ByMemoIsNullOrMemoNotLikeOrderByHistoryIdDesc(PC_MEMO_PREFIX + "%");
+        // 한 번에 너무 많이 달라고 하면 막는다 (1 ~ 50줄)
+        int limit = Math.max(1, Math.min(size, 50));
+
+        // 처음 열 때(beforeId 없음)는 "모든 번호보다 큰 값"을 넣어서 맨 위부터 가져온다
+        long before = (beforeId == null) ? Long.MAX_VALUE : beforeId;
+
+        // 1. 최근 부품 기록 limit건 (메모가 "판매 PC #..."인 기록은 DB에서 걸러서 가져온다)
+        List<InventoryHistoryEntity> histories = inventoryHistoryRepository.findPartHistoryBefore(
+                PC_MEMO_PREFIX + "%", before, PageRequest.of(0, limit));
 
         // 2. 부품 이름을 "한 번에" 조회 (N+1 방지: WHERE model_id IN (...) 1번)
         List<Long> modelIds = histories.stream()

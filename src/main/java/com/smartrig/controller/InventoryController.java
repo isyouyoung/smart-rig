@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -43,11 +44,14 @@ public class InventoryController {
         return inventoryService.stockInBulk(dto);
     }
 
-    // GET /inventory/v1/recent : 최근 입출고 10줄 (메인 화면 대시보드용, PC 조립은 1대 = 1줄)
+    // GET /inventory/v1/recent              : 최근 부품 입출고 맨 위부터 size줄 (메인 화면 대시보드)
+    // GET /inventory/v1/recent?beforeId=123 : 123번 기록 아래부터 size줄 ([더보기] 누를 때만)
     @GetMapping("/recent")
-    public List<RecentActivityResponseDTO> getRecentHistory() {
+    public List<RecentActivityResponseDTO> getRecentHistory(
+            @RequestParam(required = false) Long beforeId,
+            @RequestParam(defaultValue = "15") int size) {
 
-        return inventoryService.getRecentHistory();
+        return inventoryService.getRecentHistory(beforeId, size);
     }
 
     // POST /inventory/v1/deleteHistory : 입출고 기록 삭제 (관리자만, SecurityConfig의 anyRequest)
