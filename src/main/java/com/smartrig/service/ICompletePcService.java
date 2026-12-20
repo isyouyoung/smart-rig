@@ -10,8 +10,9 @@ import java.util.List;
 
 public interface ICompletePcService {
 
-    // 판매 PC 전체 목록 조회
-    List<CompletePcResponseDTO> getPcList();
+    // 판매 PC 목록 조회 (최신 등록순)
+    // includeSoldOut = false면 판매완료는 뺀다 (손님용)
+    List<CompletePcResponseDTO> getPcList(boolean includeSoldOut);
 
     // 판매 PC 등록
     CompletePcResponseDTO createPc(CompletePcCreateRequestDTO dto);

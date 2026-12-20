@@ -47,9 +47,12 @@ public class CompletePcService implements ICompletePcService {
     private final ILedgerService ledgerService;   // 판매완료/환불/가격 수정 -> 계좌 장부 자동 기록
 
     @Override
-    public List<CompletePcResponseDTO> getPcList() {
-        return completePcRepository.findAll(Sort.by(Sort.Direction.ASC, "pcId"))
+    public List<CompletePcResponseDTO> getPcList(boolean includeSoldOut) {
+        // 새로 등록한 PC가 위로 (pcId 큰 순)
+        return completePcRepository.findAll(Sort.by(Sort.Direction.DESC, "pcId"))
                 .stream()
+                // 손님에게는 판매완료 기록을 안 보여준다 (관리자만 봄)
+                .filter(pc -> includeSoldOut || pc.getStatus() != PcStatus.SOLD_OUT)
                 .map(CompletePcResponseDTO::from)
                 .toList();
     }
