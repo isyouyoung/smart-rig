@@ -197,6 +197,68 @@
     outline-offset: 2px;
 }
 
+/* 새 메인보드 등록 */
+.board-page .board-new-btn {
+    margin-top: 18px;
+    padding: 6px 14px;
+    border: 1px dashed var(--sub);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sub);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.board-page .board-new-btn:hover {
+    border-style: solid;
+    border-color: var(--copper);
+    color: var(--copper);
+}
+
+.board-page .board-new-form {
+    margin-top: 10px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.board-page .board-new-model {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 280px;
+    color: var(--sub);
+    font-size: 0.85rem;
+}
+
+.board-page .board-new-model input {
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.board-page .board-new-preview {
+    margin: 12px 0;
+    color: var(--sub);
+    font-size: 0.9rem;
+}
+
+.board-page .board-new-form .stock-in-btn {
+    padding: 6px 18px;
+    font-size: 1rem;
+}
+
+/* 방금 등록한 보드 줄 */
+.board-page .board-new-item {
+    background: #fbf1e6;
+    box-shadow: inset 4px 0 0 var(--copper);
+    padding-left: 12px;
+}
+
 .board-page .stock-ok { color: var(--pcb); }
 .board-page .stock-zero { color: var(--zero); }
 .board-page .stock-null { color: var(--none); }

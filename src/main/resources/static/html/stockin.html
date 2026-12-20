@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/css/cpu.css">
     <link rel="stylesheet" href="/css/buy.css">
     <link rel="stylesheet" href="/css/stockin.css">
+    <link rel="stylesheet" href="/css/boardPicker.css">
 </head>
 
 <body class="cpu-page">
@@ -63,21 +64,14 @@
                             <option value="CPU">CPU</option>
                         </select>
                     </label>
-                    <label>제조사
-                        <input type="text" id="newMaker" list="newMakerList" placeholder="예: ECS" maxlength="50">
+                    <label class="new-cpu" style="display:none">제조사
+                        <input type="text" id="newMaker" list="newMakerList" placeholder="예: Intel" maxlength="50">
                     </label>
                     <datalist id="newMakerList"></datalist>
                 </div>
 
-                <!-- 메인보드일 때 -->
-                <div class="stockin-form-row new-board">
-                    <label>칩셋
-                        <input type="text" id="newChipset" placeholder="예: H81" maxlength="50">
-                    </label>
-                    <label>소켓
-                        <select id="newBoardSocket"></select>
-                    </label>
-                </div>
+                <!-- 메인보드일 때: 제조사 / 세대 / 칩셋 버튼 (boardPicker.js가 채운다) -->
+                <div id="newBoardPicker" class="new-board"></div>
 
                 <!-- CPU일 때 -->
                 <div class="stockin-form-row new-cpu" style="display:none">
@@ -148,6 +142,7 @@
 
 </main>
 
+<script src="/js/boardPicker.js"></script>
 <script src="/js/stockin.js"></script>
 
 </body>

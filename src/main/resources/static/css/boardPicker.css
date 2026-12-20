@@ -1,0 +1,70 @@
+/* 메인보드 등록용 선택 칸 (boardPicker.js). 색은 각 화면(.cpu-page, .board-page)의 변수를 그대로 쓴다. */
+
+.board-picker .bp-row {
+    margin-bottom: 14px;
+}
+
+.board-picker .bp-label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--sub);
+    font-size: 0.85rem;
+}
+
+.board-picker .bp-label input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 280px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink, #1c2621);
+    font: inherit;
+    font-size: 0.95rem;
+}
+
+.board-picker .bp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.board-picker .bp-chip {
+    margin: 0;
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.board-picker .bp-chip:hover {
+    border-color: var(--pcb);
+}
+
+.board-picker .bp-chip.active {
+    border-color: var(--pcb);
+    background: var(--pcb);
+    color: #fff;
+}
+
+.board-picker .bp-chip:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+.board-picker .bp-hint,
+.board-picker .bp-socket {
+    color: var(--sub);
+    font-size: 0.88rem;
+}
+
+.board-picker .bp-socket {
+    margin: 0 0 12px;
+}

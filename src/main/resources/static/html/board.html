@@ -9,6 +9,7 @@
 
     <link rel="stylesheet" href="/css/index.css">
     <link rel="stylesheet" href="/css/board.css">
+    <link rel="stylesheet" href="/css/boardPicker.css">
 
 </head>
 
@@ -42,6 +43,35 @@
             <span class="socket-name">LGA1151-v2</span>
             <span class="socket-gen">인텔 8, 9세대</span>
         </button>
+        <button type="button" class="socket-btn" data-socket="LGA1200">
+            <span class="socket-name">LGA1200</span>
+            <span class="socket-gen">인텔 10, 11세대</span>
+        </button>
+        <button type="button" class="socket-btn" data-socket="LGA1700">
+            <span class="socket-name">LGA1700</span>
+            <span class="socket-gen">인텔 12~14세대</span>
+        </button>
+        <button type="button" class="socket-btn" data-socket="AM4">
+            <span class="socket-name">AM4</span>
+            <span class="socket-gen">AMD 라이젠</span>
+        </button>
+        <button type="button" class="socket-btn" data-socket="AM5">
+            <span class="socket-name">AM5</span>
+            <span class="socket-gen">AMD 라이젠</span>
+        </button>
+    </div>
+
+    <!-- 새 메인보드 등록 (모델만 등록, 재고는 목록의 [입고] 버튼으로) -->
+    <button type="button" id="btnShowNewBoard" class="board-new-btn">+ 새 메인보드 등록</button>
+
+    <div id="newBoardForm" class="board-new-form" style="display:none">
+        <div id="newBoardPicker"></div>
+        <label class="board-new-model">모델명
+            <input type="text" id="newBoardModel" placeholder="예: H81H3-M4" maxlength="50">
+        </label>
+        <p class="board-new-preview">저장될 이름: <strong id="newBoardPreview">-</strong></p>
+        <button type="button" id="btnSaveBoard" class="stock-in-btn">등록</button>
+        <button type="button" id="btnCancelBoard" class="board-back">취소</button>
     </div>
 
     <h2 id="boardTitle" class="board-title">메인보드 목록</h2>
@@ -49,6 +79,7 @@
 
 </main>
 
+<script src="/js/boardPicker.js"></script>
 <script src="/js/board.js"></script>
 
 </body>

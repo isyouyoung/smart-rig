@@ -2,6 +2,7 @@ $(document).ready(function () {
     console.log("메인보드 페이지 JS 실행");
 
     let selectedSocket = "LGA1151";
+    let highlightId = null;   // 방금 등록한 보드 (목록에서 한 번 강조해서 보여준다)
 
     // 화면에 문자열을 넣기 전에 특수문자를 안전하게 바꾼다.
     function esc(text) {
@@ -85,14 +86,98 @@ $(document).ready(function () {
         }
 
         $("#boardList").html(html);
+
+        // 방금 등록한 보드가 있으면 그 줄을 강조하고 화면을 거기로 옮긴다
+        if (highlightId !== null) {
+            const $item = $("#boardList .stock-in-btn[data-model-id='" + highlightId + "']").closest(".board-item");
+            highlightId = null;
+            if ($item.length > 0) {
+                $item.addClass("board-new-item");
+                $item[0].scrollIntoView({ block: "center" });
+            }
+        }
     }
 
     // 소켓 버튼 클릭 시 선택 표시를 바꾸고 목록을 다시 조회한다.
-    $(".socket-btn").on("click", function () {
-        selectedSocket = $(this).data("socket");
-        $(".socket-btn").removeClass("active");
-        $(this).addClass("active");
+    function selectSocket(socket) {
+        selectedSocket = socket;
+        $(".socket-btn").removeClass("active")
+            .filter("[data-socket='" + socket + "']").addClass("active");
         getBoardList();
+    }
+
+    $(".socket-btn").on("click", function () {
+        selectSocket($(this).data("socket"));
+    });
+
+    // ===== 새 메인보드 등록 =====
+
+    let picker = null;
+    picker = createBoardPicker($("#newBoardPicker"), updateBoardPreview);
+
+    function newBoardModel() {
+        return $("#newBoardModel").val().trim();
+    }
+
+    // picker를 만드는 도중에도 한 번 불린다 (그때는 picker가 아직 null)
+    function updateBoardPreview() {
+        const text = picker ? picker.boardName(newBoardModel()) : "";
+        $("#newBoardPreview").text(text || "-");
+    }
+
+    function closeBoardForm() {
+        $("#newBoardModel").val("");
+        picker.reset();
+        $("#newBoardForm").hide();
+    }
+
+    // 등록된(또는 이미 있던) 보드의 소켓 목록으로 옮겨서 보여준다
+    function showBoard(board) {
+        highlightId = board.modelId;
+        closeBoardForm();
+        selectSocket(board.socket);
+    }
+
+    function handleSaveError(xhr) {
+        if (xhr.status === 401 || xhr.status === 403) {
+            alert("로그인이 필요합니다. 로그인해 주세요.");
+            location.href = "/html/ss/login.html";
+        } else if (xhr.responseJSON && xhr.responseJSON.message) {
+            alert("등록에 실패했습니다.\n" + xhr.responseJSON.message);
+        } else {
+            alert("등록에 실패했습니다. (" + xhr.status + ")");
+        }
+    }
+
+    $("#btnShowNewBoard").on("click", function () { $("#newBoardForm").toggle(); });
+    $("#btnCancelBoard").on("click", closeBoardForm);
+    $("#newBoardModel").on("input", updateBoardPreview);
+
+    // 등록: 같은 이름이 이미 있는지 먼저 확인 → 없으면 저장
+    $("#btnSaveBoard").on("click", function () {
+        const body = picker.toRequest(newBoardModel());
+        if (!body) return;   // 빠진 칸은 toRequest가 알려준다
+
+        const $btn = $(this).prop("disabled", true);   // 두 번 눌러 중복 등록되는 걸 막는다
+
+        $.ajax({ url: "/model/v1/getModelListByItemType?itemType=BOARD", type: "GET" })
+            .then(function (boards) {
+                const same = boards.find(function (b) {
+                    return b.modelName.toLowerCase() === body.modelName.toLowerCase();
+                });
+                if (same) {
+                    alert("[" + same.modelName + "]은(는) 이미 등록돼 있어요.");
+                    return same;
+                }
+                return $.ajax({
+                    url: "/model/v1/saveModel",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(body)
+                });
+            })
+            .then(showBoard, handleSaveError)
+            .always(function () { $btn.prop("disabled", false); });
     });
 
     // 입고 버튼: 수량을 묻고 입고 API를 호출한 뒤 목록을 새로 불러온다.

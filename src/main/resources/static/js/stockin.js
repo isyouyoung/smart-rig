@@ -17,11 +17,11 @@ const TYPE_LABEL = {
 };
 
 const SOCKETS = ["LGA1155", "LGA1150", "LGA1151", "LGA1151-v2", "LGA1200", "LGA1700", "AM4", "AM5"];
-const BOARD_MAKERS = ["ASRock", "ASUS", "Gigabyte", "MSI", "ECS", "Biostar", "Intel"];
 const CPU_MAKERS = ["Intel", "AMD"];
 
 let modelList = [];      // 전체 부품 이름 목록
 const buyPriceMap = {};  // modelId -> 매입 시세 (매입가 자동 채우기용)
+let boardPicker;         // 메인보드 제조사/세대/칩셋 선택 칸 (boardPicker.js)
 let cart = [];           // { modelId, name, type, quantity, unitPrice(숫자 또는 null) }
 
 $(function () {
@@ -30,10 +30,11 @@ $(function () {
 
     // 소켓 선택칸 채우기
     SOCKETS.forEach(function (s) {
-        $("#newBoardSocket, #newCpuSocket").append($("<option>").val(s).text(s));
+        $("#newCpuSocket").append($("<option>").val(s).text(s));
     });
-    $("#newBoardSocket").val("LGA1150");
     $("#newCpuSocket").val("LGA1150");
+
+    boardPicker = createBoardPicker($("#newBoardPicker"), updateNewNamePreview);
 
     restoreDraft();   // 임시저장 불러오기 (먼저 해야 목록이 바로 보인다)
     loadAll();
@@ -274,11 +275,12 @@ function openNewPartForm() {
     }
     switchNewPartType();
     $("#newPartForm").show();
-    $("#newMaker").focus();
+    if ($("#newType").val() === "CPU") $("#newMaker").focus();
 }
 
 function closeNewPartForm() {
-    $("#newMaker, #newChipset, #newGeneration, #newModel").val("");
+    $("#newMaker, #newGeneration, #newModel").val("");
+    boardPicker.reset();
     $("#newPartForm").hide();
     updateNewNamePreview();
 }
@@ -290,7 +292,7 @@ function switchNewPartType() {
     $(".new-cpu").toggle(isCpu);
 
     const $list = $("#newMakerList").empty();
-    (isCpu ? CPU_MAKERS : BOARD_MAKERS).forEach(function (m) {
+    CPU_MAKERS.forEach(function (m) {
         $list.append($("<option>").val(m));
     });
 
@@ -323,11 +325,9 @@ function switchCpuMaker() {
 
 // 저장될 이름: 메인보드는 "제조사 + 모델명" (기존 보드와 같은 형식), CPU는 입력한 모델명 그대로
 function newPartName() {
-    const maker = $("#newMaker").val().trim();
     const model = $("#newModel").val().trim();
-    if (!model) return "";
     if ($("#newType").val() === "CPU") return model;
-    return maker ? maker + " " + model : "";
+    return boardPicker ? boardPicker.boardName(model) : "";
 }
 
 function updateNewNamePreview() {
@@ -342,16 +342,8 @@ function saveNewPart() {
 
     let body;
     if (type === "BOARD") {
-        const chipset = $("#newChipset").val().trim().toUpperCase();   // h81 -> H81
-        if (!maker || !chipset || !model) {
-            alert("제조사, 칩셋, 모델명을 모두 입력해 주세요.");
-            return;
-        }
-        body = {
-            itemType: "BOARD", manufacturer: maker, series: chipset,
-            generation: null, socket: $("#newBoardSocket").val(),
-            modelName: name, modelNumber: model
-        };
+        body = boardPicker.toRequest(model);
+        if (!body) return;   // 빠진 칸은 toRequest가 알려준다
     } else {
         const gen = $("#newGeneration").val().trim();
         if (!maker || !gen || !model) {
