@@ -44,7 +44,13 @@ $(document).ready(function () {
             "i3": [],
             "i5": [],
             "i7": [],
-            "i9": []
+            "i9": [],
+            // AMD
+            "Athlon": [],
+            "Ryzen 3": [],
+            "Ryzen 5": [],
+            "Ryzen 7": [],
+            "Ryzen 9": []
         };
 
         if (!list || list.length === 0) {
@@ -52,6 +58,8 @@ $(document).ready(function () {
         } else {
             list.forEach(function (cpu) {
 
+                // 위 목록에 없는 시리즈가 들어와도 화면이 깨지지 않게 묶음을 새로 만든다
+                if (!seriesList[cpu.series]) seriesList[cpu.series] = [];
                 seriesList[cpu.series].push(cpu);
 
             });

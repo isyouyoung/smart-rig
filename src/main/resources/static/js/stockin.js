@@ -79,6 +79,7 @@ $(function () {
     $("#btnShowNewPart").on("click", openNewPartForm);
     $("#btnCancelNewPart").on("click", closeNewPartForm);
     $("#newType").on("change", switchNewPartType);
+    $("#newSeries").on("change", switchCpuMaker);   // 시리즈를 고르면 제조사·소켓·세대 예시를 맞춰 준다
     $("#newMaker, #newModel, #newType").on("input change", updateNewNamePreview);
     $("#btnSaveNewPart").on("click", saveNewPart);
 
@@ -300,6 +301,23 @@ function switchNewPartType() {
     } else {
         $("#newModel").attr("placeholder", "예: H81H3-M4");
     }
+    updateNewNamePreview();
+}
+
+// CPU 시리즈를 고르면 제조사·소켓·세대 예시를 거기에 맞춘다
+//   AMD 시리즈(Athlon, Ryzen) -> 제조사 AMD, 소켓이 인텔(LGA)이면 AM4로
+//   인텔 시리즈              -> 제조사 Intel, 소켓이 AMD(AM)면 LGA1150으로
+// 세대: 인텔은 그대로(i5-9400 -> 9), 라이젠은 모델 번호 첫 자리(5600 -> 5, 3200G -> 3)
+function switchCpuMaker() {
+    const isAmd = /^(Athlon|Ryzen)/.test($("#newSeries").val());
+    const socket = $("#newCpuSocket").val() || "";
+
+    $("#newMaker").val(isAmd ? "AMD" : "Intel");
+    if (isAmd && socket.indexOf("LGA") === 0) $("#newCpuSocket").val("AM4");
+    if (!isAmd && socket.indexOf("AM") === 0) $("#newCpuSocket").val("LGA1150");
+
+    $("#newGeneration").attr("placeholder", isAmd ? "예: 5600 -> 5" : "예: 9");
+    $("#newModel").attr("placeholder", isAmd ? "예: Ryzen 5 5600" : $("#newModel").attr("placeholder"));
     updateNewNamePreview();
 }
 

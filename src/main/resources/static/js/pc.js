@@ -1269,7 +1269,7 @@ function specsToParts(specs) {
 }
 
 // 사무용 글로 쓸지: 그래픽카드가 없거나, 딱 봐도 사양이 낮으면
-//   - CPU가 셀러론·펜티엄·애슬론이거나 인텔 3세대 이하
+//   - CPU가 셀러론·펜티엄·애슬론이거나 인텔 3세대 이하 (AMD는 세대 번호로 판단 안 함)
 //   - 램 합계가 4GB 이하
 //   - 그래픽카드가 GT 710/730/1030 같은 GT급 (게임용이 아님)
 function isOfficePc(parts) {
@@ -1279,7 +1279,9 @@ function isOfficePc(parts) {
 
     if (cpu) {
         if (/celeron|pentium|athlon|셀러론|펜티엄|애슬론/i.test(cpu.modelName)) return true;
-        if (/^\d+$/.test(cpu.generation || "") && Number(cpu.generation) <= 3) return true;
+        // 인텔 3세대 이하만 (라이젠은 세대 번호 뜻이 달라서 3000번대도 여기 걸리면 안 됨)
+        if (!/amd/i.test(cpu.manufacturer || "")
+            && /^\d+$/.test(cpu.generation || "") && Number(cpu.generation) <= 3) return true;
     }
 
     let ramGb = 0, ramKnown = false;
