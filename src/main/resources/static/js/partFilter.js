@@ -1,7 +1,7 @@
 // 부품 찾기 세부 구분 버튼 (공용)
 // 매입부품 등록(stockin.html)과 매입가 계산(buy.html)이 같이 쓴다.
 //
-// 종류에서 "램"을 고르면 규격(DDR3, DDR4...)과 회사(삼성전자 ~ 기타) 버튼이 나와서 목록을 줄여 준다.
+// 종류에서 램이나 SSD를 고르면 규격(DDR4, NVMe...)과 회사(삼성전자 ~ 기타) 버튼이 나와서 목록을 줄여 준다.
 // 버튼은 실제 등록된 부품에 있는 값으로만 만들어서, DB에 새 회사를 넣으면 버튼도 저절로 생긴다.
 //
 // 다른 부품에도 쓰고 싶으면 PART_FILTERS에 한 줄 추가하면 된다.
@@ -11,6 +11,10 @@ const PART_FILTERS = {
     RAM: [
         { field: "generation", label: "규격", first: ["DDR3", "DDR4", "DDR5"], last: ["고철"] },
         { field: "manufacturer", label: "회사", first: ["삼성전자", "SK하이닉스"], last: ["외산", "기타", "고철"] }
+    ],
+    SSD: [
+        { field: "generation", label: "규격", first: ["SATA", "M.2 SATA", "NVMe"], last: ["저용량"] },
+        { field: "manufacturer", label: "회사", first: ["삼성전자", "SK하이닉스"], last: ["외산", "기타"] }
     ]
 };
 
