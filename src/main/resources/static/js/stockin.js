@@ -21,6 +21,7 @@ const CPU_MAKERS = ["Intel", "AMD"];
 
 let modelList = [];      // 전체 부품 이름 목록
 const buyPriceMap = {};  // modelId -> 매입 시세 (매입가 자동 채우기용)
+let partFilter;          // 부품 찾기의 규격·회사 버튼 (partFilter.js)
 let boardPicker;         // 메인보드 제조사/세대/칩셋 선택 칸 (boardPicker.js)
 let cart = [];           // { modelId, name, type, quantity, unitPrice(숫자 또는 null) }
 
@@ -36,11 +37,17 @@ $(function () {
 
     boardPicker = createBoardPicker($("#newBoardPicker"), updateNewNamePreview);
 
+    partFilter = createPartFilter($("#partFilter"), function () { return modelList; }, renderModelList);
+    partFilter.setType($("#filterType").val());
+
     restoreDraft();   // 임시저장 불러오기 (먼저 해야 목록이 바로 보인다)
     loadAll();
 
     // 검색
-    $("#filterType").on("change", renderModelList);
+    $("#filterType").on("change", function () {
+        partFilter.setType($(this).val());   // 램이면 규격·회사 버튼이 나온다
+        renderModelList();
+    });
     $("#filterKeyword").on("input", renderModelList);
 
     // 담기
@@ -100,6 +107,7 @@ function loadAll() {
         $.ajax({ url: "/api/v1/market-prices", type: "GET" })
     ).done(function (modelRes, priceRes) {
         modelList = modelRes[0];
+        partFilter.refresh();
         priceRes[0].forEach(function (p) {
             if (p.price != null) buyPriceMap[p.modelId] = p.price;
         });
@@ -123,6 +131,7 @@ function renderModelList() {
 
     const filtered = modelList.filter(function (m) {
         if (type && m.itemType !== type) return false;
+        if (!partFilter.match(m)) return false;   // 규격·회사 버튼
         if (keyword && m.modelName.toLowerCase().indexOf(keyword) === -1) return false;
         return true;
     });

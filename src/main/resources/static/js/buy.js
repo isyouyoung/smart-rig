@@ -1,11 +1,18 @@
 let modelList = [];
 let cart = [];   // { modelId, name, quantity }
 const MAX_SHOW = 30;
+let partFilter;   // 규격·회사 버튼 (partFilter.js)
 
 $(function () {
+    partFilter = createPartFilter($("#partFilter"), function () { return modelList; }, renderModelList);
+    partFilter.setType($("#filterType").val());
+
     loadModels();
 
-    $("#filterType").on("change", renderModelList);
+    $("#filterType").on("change", function () {
+        partFilter.setType($(this).val());   // 램이면 규격·회사 버튼이 나온다
+        renderModelList();
+    });
     $("#filterKeyword").on("input", renderModelList);
 
     // 담기
@@ -43,6 +50,7 @@ function loadModels() {
         type: "GET",
         success: function (list) {
             modelList = list;
+            partFilter.refresh();
             renderModelList();
         },
         error: handleError
@@ -62,6 +70,7 @@ function renderModelList() {
 
     const filtered = modelList.filter(function (m) {
         if (type && m.itemType !== type) return false;
+        if (!partFilter.match(m)) return false;   // 규격·회사 버튼
         if (keyword && m.modelName.toLowerCase().indexOf(keyword) === -1) return false;
         return true;
     });

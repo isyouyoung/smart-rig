@@ -56,6 +56,42 @@
     min-width: 0;
 }
 
+/* 규격·회사 버튼 (partFilter.js) */
+.cpu-page .part-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.cpu-page .part-filter-label {
+    margin-right: 4px;
+    color: var(--sub);
+    font-size: 0.85rem;
+}
+
+.cpu-page .part-chip {
+    padding: 4px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.cpu-page .part-chip:hover {
+    border-color: var(--pcb);
+}
+
+.cpu-page .part-chip.active {
+    border-color: var(--pcb);
+    background: var(--pcb);
+    color: #fff;
+}
+
 .cpu-page .buy-list {
     margin: 12px 0 0;
     padding: 0;
