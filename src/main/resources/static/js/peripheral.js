@@ -140,6 +140,7 @@ $(document).ready(function () {
             data: JSON.stringify({ modelId: modelId, quantity: quantity }),
             success: function () {
                 getPartList();   // 늘어난 재고 반영
+                $(document).trigger("stock:changed");   // 다이소 풀세트 상자도 다시 불러오게 알린다
             },
             error: function (xhr) {
                 if (xhr.status === 401 || xhr.status === 403) {
@@ -157,6 +158,9 @@ $(document).ready(function () {
             }
         });
     });
+
+    // 다이소 풀세트를 입고/출고하면(peripheralSet.js) 지금 보고 있는 목록도 새로 불러온다
+    $(document).on("set:changed", getPartList);
 
     // 페이지 진입 시 선택된 종류의 목록을 불러온다.
     getPartList();

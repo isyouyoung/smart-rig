@@ -3,6 +3,7 @@ package com.smartrig.service;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryBulkInRequestDTO;
 import com.smartrig.dto.InventoryBulkInResponseDTO;
+import com.smartrig.dto.InventoryBulkOutRequestDTO;
 import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
 import com.smartrig.dto.InventoryOutRequestDTO;
@@ -20,6 +21,9 @@ public interface IInventoryService {
 
     // 부품 출고: 재고를 줄이고 출고 기록(사유)을 남긴다. 받은 금액이 있으면 계좌에 입금
     InventoryOutResponseDTO stockOut(InventoryOutRequestDTO dto);
+
+    // 여러 부품 한 번에 출고 (다이소 풀세트 등). 하나라도 재고가 모자라면 전부 취소
+    List<InventoryOutResponseDTO> stockOutBulk(InventoryBulkOutRequestDTO dto);
 
     // 여러 부품 한 번에 입고 (매입 등록). 하나라도 실패하면 전부 취소
     InventoryBulkInResponseDTO stockInBulk(InventoryBulkInRequestDTO dto);

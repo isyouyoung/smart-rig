@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/css/index.css">
     <!-- 메인보드 화면과 똑같은 모양이라 board.css를 그대로 쓴다 -->
     <link rel="stylesheet" href="/css/board.css">
+    <link rel="stylesheet" href="/css/peripheral.css">
 
 </head>
 
@@ -43,12 +44,50 @@
         </button>
     </div>
 
+    <!-- 다이소 풀세트: 키보드+마우스+스피커를 한 번에 입고/출고 (peripheralSet.js) -->
+    <section class="set-box" aria-labelledby="setTitle">
+        <div class="set-info">
+            <h2 id="setTitle">다이소 풀세트</h2>
+            <ul id="setStock" class="set-stock"><li>불러오는 중...</li></ul>
+        </div>
+        <div class="set-buttons">
+            <button type="button" id="btnSetIn" disabled>세트 입고</button>
+            <button type="button" id="btnSetOut" disabled>세트 출고</button>
+        </div>
+        <p id="setNotice" class="set-notice" role="status"></p>
+    </section>
+
     <h2 id="partTitle" class="board-title">주변기기 목록</h2>
     <div id="partList"></div>
+
+    <!-- 세트 입고/출고 창 (제목과 글자는 peripheralSet.js가 바꿔 끼운다) -->
+    <dialog id="setDialog" class="set-dialog" aria-labelledby="setDialogTitle">
+        <form id="setForm" autocomplete="off">
+            <h2 id="setDialogTitle"></h2>
+            <p id="setDialogHelp" class="set-help"></p>
+
+            <label>세트 수
+                <input type="number" id="setQuantity" min="1" step="1" required>
+            </label>
+            <label><span id="setMemoLabel"></span>
+                <input type="text" id="setMemo" maxlength="500" required>
+            </label>
+            <label><span id="setAmountLabel"></span>
+                <input type="number" id="setAmount" min="0" step="1" placeholder="계좌에 기록 안 하려면 비워두세요">
+            </label>
+
+            <p id="setError" class="set-error" role="alert"></p>
+            <div class="set-dialog-buttons">
+                <button type="button" id="btnSetCancel">취소</button>
+                <button type="submit" id="btnSetSubmit" class="primary"></button>
+            </div>
+        </form>
+    </dialog>
 
 </main>
 
 <script src="/js/peripheral.js"></script>
+<script src="/js/peripheralSet.js"></script>
 
 </body>
 </html>

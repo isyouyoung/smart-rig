@@ -2,6 +2,7 @@ package com.smartrig.controller;
 
 import com.smartrig.dto.InventoryBulkInRequestDTO;
 import com.smartrig.dto.InventoryBulkInResponseDTO;
+import com.smartrig.dto.InventoryBulkOutRequestDTO;
 import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
@@ -46,6 +47,14 @@ public class InventoryController {
             @Valid @RequestBody InventoryOutRequestDTO dto) {
 
         return inventoryService.stockOut(dto);
+    }
+
+    // POST /inventory/v1/stockOutBulk : 여러 부품 한 번에 출고 (다이소 풀세트 등, 관리자만)
+    @PostMapping("/stockOutBulk")
+    public List<InventoryOutResponseDTO> stockOutBulk(
+            @Valid @RequestBody InventoryBulkOutRequestDTO dto) {
+
+        return inventoryService.stockOutBulk(dto);
     }
 
     // POST /inventory/v1/stockInBulk : 매입 등록 (여러 부품 한 번에 입고, 관리자만)

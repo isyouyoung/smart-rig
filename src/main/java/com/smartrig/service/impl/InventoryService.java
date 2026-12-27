@@ -2,6 +2,7 @@ package com.smartrig.service.impl;
 
 import com.smartrig.dto.InventoryBulkInRequestDTO;
 import com.smartrig.dto.InventoryBulkInResponseDTO;
+import com.smartrig.dto.InventoryBulkOutRequestDTO;
 import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryHistoryResponseDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
@@ -26,6 +27,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -110,7 +112,7 @@ public class InventoryService implements IInventoryService {
 
         if (have < dto.quantity()) {
             throw new IllegalStateException(
-                    "재고가 부족합니다. (재고 " + have + "개, 출고 " + dto.quantity() + "개)");
+                    "재고가 부족합니다. (" + model.getModelName() + ": 재고 " + have + "개, 출고 " + dto.quantity() + "개)");
         }
 
         // 3. 재고 감소 (변경 감지로 트랜잭션이 끝날 때 UPDATE)
@@ -129,6 +131,39 @@ public class InventoryService implements IInventoryService {
 
         return new InventoryOutResponseDTO(
                 history.getHistoryId(), dto.modelId(), dto.quantity(), stock.getQuantity());
+    }
+
+    // 여러 부품을 한 번에 출고한다 (주변기기 화면의 다이소 풀세트)
+    //
+    // stockInBulk와 같은 방식: 줄마다 위의 stockOut()을 재사용하고, 메서드 전체가 트랜잭션 하나다.
+    // 스피커만 재고가 모자라도 앞에서 뺀 키보드·마우스까지 전부 취소된다.
+    @Transactional
+    @Override
+    public List<InventoryOutResponseDTO> stockOutBulk(InventoryBulkOutRequestDTO dto) {
+
+        List<InventoryOutResponseDTO> results = new ArrayList<>();
+        int totalQuantity = 0;
+
+        for (InventoryBulkOutRequestDTO.Item item : dto.items()) {
+            // 받은 금액은 줄마다 나누지 않고 아래에서 한 번만 입금하니까 여기서는 null
+            results.add(stockOut(new InventoryOutRequestDTO(
+                    item.modelId(), item.quantity(), dto.reason(), null)));
+            totalQuantity += item.quantity();
+        }
+
+        // 받은 금액이 있으면 총액을 한 줄로 입금 (예: "부품 출고: 다이소 키보드 외 2종 3개 - 세트 판매")
+        if (dto.receivedAmount() != null) {
+            String name = modelRepository.findById(dto.items().get(0).modelId())
+                    .map(ModelEntity::getModelName)
+                    .orElse("부품");
+            if (dto.items().size() > 1) {
+                name += " 외 " + (dto.items().size() - 1) + "종";
+            }
+            ledgerService.recordPartSale(
+                    dto.receivedAmount(), name, totalQuantity, dto.reason().trim());
+        }
+
+        return results;
     }
 
     // 여러 부품을 한 번에 입고한다 (매입 등록 화면)

@@ -1,0 +1,143 @@
+/* 주변기기 화면의 다이소 풀세트 상자. board.css의 색 변수(.board-page)를 그대로 사용한다. */
+
+.board-page .set-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.board-page .set-box h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.board-page .set-stock {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--pcb);
+    font-size: 0.92rem;
+}
+
+.board-page .set-stock .set-zero {
+    color: var(--zero);
+}
+
+.board-page .set-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.board-page .set-buttons button,
+.board-page .set-dialog-buttons button {
+    padding: 8px 18px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.board-page #btnSetIn,
+.board-page .set-dialog-buttons .primary {
+    border-color: var(--pcb);
+    background: var(--pcb);
+    color: #fff;
+}
+
+.board-page #btnSetOut {
+    border-color: var(--copper);
+    color: var(--copper);
+}
+
+.board-page .set-box button:disabled,
+.board-page .set-dialog button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.board-page .set-box button:focus-visible,
+.board-page .set-dialog button:focus-visible,
+.board-page .set-dialog input:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+.board-page .set-notice {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--pcb);
+    font-weight: 600;
+}
+
+.board-page .set-notice:empty,
+.board-page .set-error:empty {
+    display: none;
+}
+
+/* 입고/출고 창 */
+.board-page .set-dialog {
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 32px));
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink);
+}
+
+.board-page .set-dialog::backdrop {
+    background: rgba(28, 38, 33, 0.45);
+}
+
+.board-page .set-dialog h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.board-page .set-help {
+    margin: 6px 0 0;
+    color: var(--sub);
+    font-size: 0.88rem;
+}
+
+.board-page .set-dialog label {
+    display: block;
+    margin-top: 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.board-page .set-dialog input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 400;
+}
+
+.board-page .set-error {
+    margin: 12px 0 0;
+    color: var(--zero);
+    font-weight: 600;
+}
+
+.board-page .set-dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+}
