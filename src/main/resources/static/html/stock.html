@@ -42,6 +42,8 @@
         </div>
 
         <p id="stockSummary" class="stock-summary"></p>
+        <!-- 출고가 끝나면 결과를 보여주는 자리 -->
+        <p id="stockNotice" class="stock-notice" role="status"></p>
 
         <table class="stock-table">
             <thead>
@@ -50,6 +52,7 @@
                 <th>부품 (누르면 입출고 기록)</th>
                 <th class="num">재고</th>
                 <th class="date">최근 입고일</th>
+                <th class="num">관리</th>
             </tr>
             </thead>
             <tbody id="stockList"></tbody>
@@ -72,6 +75,37 @@
         </table>
         <button type="button" id="btnOutMore" class="stock-more" style="display:none">더보기</button>
     </section>
+
+    <!-- 출고 창 -->
+    <dialog id="outDialog" class="out-dialog" aria-labelledby="outTitle">
+        <form id="outForm" autocomplete="off">
+            <h2 id="outTitle">부품 출고</h2>
+            <p class="out-part"><strong id="outPartName"></strong> <span id="outPartStock"></span></p>
+
+            <label>수량
+                <input type="number" id="outQuantity" min="1" step="1" required>
+            </label>
+            <label>사유
+                <input type="text" id="outReason" maxlength="500" list="outReasonList"
+                       placeholder="예: 당근 단품 판매" required>
+            </label>
+            <datalist id="outReasonList">
+                <option value="단품 판매"></option>
+                <option value="고철"></option>
+                <option value="불량 폐기"></option>
+            </datalist>
+            <label>받은 금액 (총액, 원)
+                <input type="number" id="outAmount" min="0" step="1" placeholder="안 받았으면 비워두세요">
+            </label>
+            <p class="out-help">금액을 적으면 자산 관리 계좌에 입금으로 기록돼요.</p>
+
+            <p id="outError" class="out-error" role="alert"></p>
+            <div class="out-buttons">
+                <button type="button" id="btnOutCancel">취소</button>
+                <button type="submit" id="btnOutSubmit" class="primary">출고</button>
+            </div>
+        </form>
+    </dialog>
 
 </main>
 

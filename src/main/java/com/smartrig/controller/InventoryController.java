@@ -5,6 +5,8 @@ import com.smartrig.dto.InventoryBulkInResponseDTO;
 import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
+import com.smartrig.dto.InventoryOutRequestDTO;
+import com.smartrig.dto.InventoryOutResponseDTO;
 import com.smartrig.dto.RecentActivityResponseDTO;
 import com.smartrig.dto.StockHistoryResponseDTO;
 import com.smartrig.dto.StockStatusResponseDTO;
@@ -36,6 +38,14 @@ public class InventoryController {
             @Valid @RequestBody InventoryInRequestDTO dto) {
 
         return inventoryService.stockIn(dto);
+    }
+
+    // POST /inventory/v1/stockOut : 부품 출고 (재고 감소 + 출고 기록 + 받은 금액 입금, 관리자만)
+    @PostMapping("/stockOut")
+    public InventoryOutResponseDTO stockOut(
+            @Valid @RequestBody InventoryOutRequestDTO dto) {
+
+        return inventoryService.stockOut(dto);
     }
 
     // POST /inventory/v1/stockInBulk : 매입 등록 (여러 부품 한 번에 입고, 관리자만)

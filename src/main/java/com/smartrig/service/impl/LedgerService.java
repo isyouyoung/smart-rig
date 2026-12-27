@@ -117,7 +117,7 @@ public class LedgerService implements ILedgerService {
                 pc.getPcId()));
     }
 
-    // 매입부품 등록: 확인창에서 정한 금액만큼 출금 (0이나 빈칸이면 기록 안 남김)
+    // 매입 등록: 확인창에서 정한 금액만큼 출금 (0이나 빈칸이면 기록 안 남김)
     @Transactional
     @Override
     public void recordPurchase(long amount, int lineCount, String memo) {
@@ -126,13 +126,28 @@ public class LedgerService implements ILedgerService {
             return;
         }
 
-        String text = "매입부품 등록 (" + lineCount + "줄)";
+        String text = "매입 등록 (" + lineCount + "줄)";
         if (memo != null && !memo.isBlank()) {
             text += " - " + memo.trim();
         }
 
         accountLedgerRepository.save(AccountLedgerEntity.of(
                 LedgerType.OUT, Math.toIntExact(amount), cut(text), null));
+    }
+
+    // 부품 단품 판매: 재고 관리 화면의 [출고]에서 적은 "받은 금액"만큼 입금
+    // 재고를 빼는 쪽(InventoryService.stockOut)의 트랜잭션 안에서 같이 돈다 -> 하나라도 실패하면 전부 취소
+    @Transactional
+    @Override
+    public void recordPartSale(long amount, String partName, int quantity, String reason) {
+
+        if (amount <= 0) {
+            return;
+        }
+
+        accountLedgerRepository.save(AccountLedgerEntity.of(
+                LedgerType.IN, Math.toIntExact(amount),
+                cut("부품 출고: " + partName + " " + quantity + "개 - " + reason), null));
     }
 
     // ===== 내부 =====

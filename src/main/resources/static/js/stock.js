@@ -3,6 +3,8 @@
 //   [나간 부품] : 출고 기록 (최신순). 품절된 부품도 여기서 확인
 //   부품 이름을 누르면 그 부품의 입출고 기록이 아래에 펼쳐진다
 
+//   [출고] 버튼 : 수량·사유·받은 금액을 적고 재고에서 뺀다
+
 // 화면에 보일 이름. 종류순 정렬도 이 순서를 쓴다
 const TYPE_LABEL = {
     CPU: "CPU", BOARD: "메인보드", RAM: "램", SSD: "SSD", HDD: "HDD",
@@ -17,6 +19,7 @@ let stockList = [];         // 현재 재고 전체 (검색·정렬은 브라우
 let selectedType = "";      // 고른 종류 ("" = 전체)
 let lastOutId = null;       // 나간 부품 목록 맨 아래 기록 번호
 let outRequested = false;   // 나간 부품은 탭을 처음 누를 때만 불러온다
+let outTarget = null;       // 지금 출고 창에 띄운 부품
 
 $(function () {
 
@@ -48,6 +51,18 @@ $(function () {
     $(".stock-table").on("click", ".stock-name", function () {
         toggleHistory($(this));
     });
+
+    // 출고 창
+    $("#stockList").on("click", ".stock-out-btn", function () {
+        openOutDialog($(this).data("item"));
+    });
+    $("#btnOutCancel").on("click", function () {
+        $("#outDialog")[0].close();
+    });
+    $("#outForm").on("submit", function (e) {
+        e.preventDefault();
+        submitStockOut();
+    });
 });
 
 // ===== 현재 재고 =====
@@ -61,7 +76,7 @@ function loadStocks() {
         },
         function (xhr) {
             if (handleAuthError(xhr)) return;
-            showMessage($("#stockList"), 4, "재고를 불러오지 못했습니다. (" + xhr.status + ")");
+            showMessage($("#stockList").empty(), 5, "재고를 불러오지 못했습니다. (" + xhr.status + ")");
         }
     );
 }
@@ -75,8 +90,11 @@ function renderTypeChips() {
         counts[type] = (counts[type] || 0) + 1;
     });
 
+    // 고른 종류의 재고가 방금 다 나갔으면 "전체"로 돌아간다
+    if (!counts[selectedType]) selectedType = "";
+
     const $box = $("#typeChips").empty();
-    $box.append(makeChip("", "전체", stockList.length).addClass("active"));
+    $box.append(makeChip("", "전체", stockList.length));
 
     Object.keys(counts).filter(Boolean).sort(compareType).forEach(function (type) {
         $box.append(makeChip(type, typeLabel(type), counts[type]));
@@ -86,6 +104,7 @@ function renderTypeChips() {
 function makeChip(type, label, count) {
     return $('<button type="button" class="stock-chip">')
         .attr("data-type", type)
+        .toggleClass("active", type === selectedType)
         .text(label + " " + count);
 }
 
@@ -119,7 +138,7 @@ function renderStocks() {
     const $tbody = $("#stockList").empty();
 
     if (list.length === 0) {
-        showMessage($tbody, 4, stockList.length === 0 ? "지금 있는 재고가 없어요." : "조건에 맞는 재고가 없어요.");
+        showMessage($tbody, 5, stockList.length === 0 ? "지금 있는 재고가 없어요." : "조건에 맞는 재고가 없어요.");
         return;
     }
 
@@ -130,7 +149,73 @@ function renderStocks() {
                 .append(nameCell(s))
                 .append($('<td class="num stock-qty">').text(s.quantity + "개"))
                 .append($('<td class="date">').text(s.lastInDate || "기록 없음"))
+                .append($('<td class="num">').append(
+                    $('<button type="button" class="stock-out-btn">출고</button>').data("item", s)))
         );
+    });
+}
+
+// ===== 출고 =====
+
+function openOutDialog(item) {
+    outTarget = item;
+    $("#outForm")[0].reset();
+    $("#outError").text("");
+    $("#outPartName").text(item.modelName);
+    $("#outPartStock").text("(재고 " + item.quantity + "개)");
+    $("#outQuantity").attr("max", item.quantity).val(1);
+    $("#outDialog")[0].showModal();
+    $("#outReason").trigger("focus");
+}
+
+function submitStockOut() {
+
+    const item = outTarget;
+    const quantity = Number($("#outQuantity").val());
+    const reason = $("#outReason").val().trim();
+    const amountText = $("#outAmount").val();
+
+    // 수량·금액의 범위는 input의 min/max가 막아준다. 공백만 적은 사유는 여기서 막는다
+    if (!reason) {
+        $("#outError").text("사유를 입력해 주세요.");
+        return;
+    }
+
+    const $btn = $("#btnOutSubmit").prop("disabled", true);   // 두 번 눌러서 두 번 빠지는 것 방지
+    $("#outError").text("");
+
+    $.ajax({
+        url: "/inventory/v1/stockOut",
+        type: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({
+            modelId: item.modelId,
+            quantity: quantity,
+            reason: reason,
+            receivedAmount: amountText === "" ? null : Number(amountText)
+        }),
+        dataType: "JSON"
+    }).then(
+        function (res) {
+            $("#outDialog")[0].close();
+            const amount = Number(amountText);
+            $("#stockNotice").text(
+                item.modelName + " " + res.quantity + "개를 출고했어요. 남은 재고 " + res.currentStock + "개"
+                + (amount > 0 ? " · 계좌 입금 " + amount.toLocaleString("ko-KR") + "원" : ""));
+
+            loadStocks();
+
+            // 나간 부품 탭은 다음에 누를 때 처음부터 다시 불러온다
+            outRequested = false;
+            lastOutId = null;
+        },
+        function (xhr) {
+            if (handleAuthError(xhr)) return;
+            const res = xhr.responseJSON;
+            $("#outError").text(res && res.message ? res.message : "출고하지 못했습니다. (" + xhr.status + ")");
+        }
+    ).always(function () {
+        $btn.prop("disabled", false);
     });
 }
 

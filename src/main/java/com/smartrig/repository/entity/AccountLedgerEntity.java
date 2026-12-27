@@ -34,7 +34,7 @@ public class AccountLedgerEntity {
     @Column(name = "description", nullable = false, length = 255)
     private String description;
 
-    // 판매 PC 때문에 생긴 기록이면 그 PC 번호 (직접 입력·매입부품 등록은 null)
+    // 판매 PC 때문에 생긴 기록이면 그 PC 번호 (직접 입력·매입 등록·부품 출고는 null)
     // 이 PC 번호로 모은 금액 합계 = 그 PC로 지금까지 받은 돈 -> 환불/가격 수정 때 차액 계산에 쓴다
     @Column(name = "pc_id")
     private Long pcId;

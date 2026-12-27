@@ -6,6 +6,8 @@ import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryHistoryResponseDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
+import com.smartrig.dto.InventoryOutRequestDTO;
+import com.smartrig.dto.InventoryOutResponseDTO;
 import com.smartrig.dto.RecentActivityResponseDTO;
 import com.smartrig.dto.StockHistoryResponseDTO;
 import com.smartrig.dto.StockStatusResponseDTO;
@@ -38,7 +40,7 @@ public class InventoryService implements IInventoryService {
     private final ModelRepository modelRepository;
     private final StockRepository stockRepository;
     private final InventoryHistoryRepository inventoryHistoryRepository;
-    private final ILedgerService ledgerService;   // 매입 등록 -> 계좌에서 출금
+    private final ILedgerService ledgerService;   // 매입 등록 -> 계좌 출금, 부품 출고 -> 계좌 입금
 
     // 판매 PC가 남기는 기록 메모의 앞부분 (CompletePcService에서 이 모양으로 저장한다)
     //   "판매 PC #5 조립"            -> 조립할 때 부품 출고
@@ -86,6 +88,47 @@ public class InventoryService implements IInventoryService {
                 dto.quantity(),
                 stock.getQuantity()
         );
+    }
+
+    // 부품 출고 (단품 판매, 고철, 불량 폐기 등)
+    //
+    // 재고 감소 + 출고 기록 + 계좌 입금을 한 트랜잭션으로 묶는다.
+    // 하나라도 실패하면 셋 다 취소되어 재고, 기록, 계좌가 어긋나지 않는다.
+    @Transactional
+    @Override
+    public InventoryOutResponseDTO stockOut(InventoryOutRequestDTO dto) {
+
+        // 1. 존재하는 부품인지 확인
+        ModelEntity model = modelRepository.findById(dto.modelId())
+                .orElseThrow(() ->
+                        new ModelNotFoundException("출고할 모델이 존재하지 않습니다. ID: " + dto.modelId())
+                );
+
+        // 2. 재고가 충분한지 확인 (재고 행이 없으면 0개로 본다)
+        StockEntity stock = stockRepository.findByModelId(dto.modelId()).orElse(null);
+        int have = (stock == null) ? 0 : stock.getQuantity();
+
+        if (have < dto.quantity()) {
+            throw new IllegalStateException(
+                    "재고가 부족합니다. (재고 " + have + "개, 출고 " + dto.quantity() + "개)");
+        }
+
+        // 3. 재고 감소 (변경 감지로 트랜잭션이 끝날 때 UPDATE)
+        stock.decrease(dto.quantity());
+
+        // 4. 출고 기록 저장 (사유는 memo 칸에)
+        String reason = dto.reason().trim();
+        InventoryHistoryEntity history = inventoryHistoryRepository.save(
+                InventoryHistoryEntity.ofOut(dto.modelId(), dto.quantity(), reason));
+
+        // 5. 받은 금액이 있으면 계좌에 입금 (비었거나 0이면 계좌는 그대로)
+        if (dto.receivedAmount() != null) {
+            ledgerService.recordPartSale(
+                    dto.receivedAmount(), model.getModelName(), dto.quantity(), reason);
+        }
+
+        return new InventoryOutResponseDTO(
+                history.getHistoryId(), dto.modelId(), dto.quantity(), stock.getQuantity());
     }
 
     // 여러 부품을 한 번에 입고한다 (매입 등록 화면)
