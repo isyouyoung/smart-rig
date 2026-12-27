@@ -7,10 +7,13 @@ import com.smartrig.dto.InventoryHistoryResponseDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
 import com.smartrig.dto.RecentActivityResponseDTO;
+import com.smartrig.dto.StockHistoryResponseDTO;
+import com.smartrig.dto.StockStatusResponseDTO;
 import com.smartrig.exception.ModelNotFoundException;
 import com.smartrig.repository.InventoryHistoryRepository;
 import com.smartrig.repository.ModelRepository;
 import com.smartrig.repository.StockRepository;
+import com.smartrig.repository.entity.InventoryChangeType;
 import com.smartrig.repository.entity.InventoryHistoryEntity;
 import com.smartrig.repository.entity.ModelEntity;
 import com.smartrig.repository.entity.StockEntity;
@@ -24,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,13 +38,15 @@ public class InventoryService implements IInventoryService {
     private final ModelRepository modelRepository;
     private final StockRepository stockRepository;
     private final InventoryHistoryRepository inventoryHistoryRepository;
-    private final ILedgerService ledgerService;   // 매입부품 등록 -> 계좌에서 출금
+    private final ILedgerService ledgerService;   // 매입 등록 -> 계좌에서 출금
 
     // 판매 PC가 남기는 기록 메모의 앞부분 (CompletePcService에서 이 모양으로 저장한다)
     //   "판매 PC #5 조립"            -> 조립할 때 부품 출고
     //   "판매 PC #5 삭제로 재고 복구" -> 삭제할 때 부품 재고 복구
     // 대시보드 "부품 입출고"에서는 이 기록들을 뺀다.
     private static final String PC_MEMO_PREFIX = "판매 PC #";
+    private static final String PC_BUILD_SUFFIX = " 조립";
+    private static final String PC_RESTORE_SUFFIX = " 삭제로 재고 복구";
 
     // 재고 증가와 기록 저장을 한 트랜잭션으로 묶는다.
     // 둘 중 하나라도 실패하면 둘 다 취소되어 재고와 장부가 어긋나지 않는다.
@@ -81,7 +88,7 @@ public class InventoryService implements IInventoryService {
         );
     }
 
-    // 여러 부품을 한 번에 입고한다 (매입부품 등록 화면)
+    // 여러 부품을 한 번에 입고한다 (매입 등록 화면)
     //
     // 핵심: 메서드 전체가 트랜잭션 하나다.
     // 5번째 줄에서 실패하면(없는 부품 등) 앞의 1~4번째 줄 입고도 전부 취소(롤백)된다.
@@ -156,6 +163,108 @@ public class InventoryService implements IInventoryService {
                 .map(h -> RecentActivityResponseDTO.ofPart(
                         InventoryHistoryResponseDTO.of(h, nameById.getOrDefault(h.getModelId(), "(삭제된 부품)"))))
                 .toList();
+    }
+
+    // 지금 실제로 있는 재고 (수량 1개 이상) + 최근 입고일
+    //
+    // 쿼리는 3번으로 끝난다: 재고 -> 부품 이름 -> 부품별 최근 입고 기록
+    // (부품마다 하나씩 조회하면 부품 수만큼 쿼리가 나간다 = N+1)
+    @Transactional(readOnly = true)
+    @Override
+    public List<StockStatusResponseDTO> getCurrentStocks() {
+
+        List<StockEntity> stocks = stockRepository.findByQuantityGreaterThan(0);
+
+        Map<Long, ModelEntity> modelById = findModels(
+                stocks.stream().map(StockEntity::getModelId).toList());
+
+        Map<Long, InventoryHistoryEntity> lastInByModel = inventoryHistoryRepository
+                .findLatestPerModel(InventoryChangeType.IN, PC_MEMO_PREFIX + "%").stream()
+                .collect(Collectors.toMap(InventoryHistoryEntity::getModelId, h -> h));
+
+        return stocks.stream()
+                .map(s -> StockStatusResponseDTO.of(
+                        s, modelById.get(s.getModelId()), lastInByModel.get(s.getModelId())))
+                .toList();
+    }
+
+    // 나간 부품 기록 (최신순)
+    @Transactional(readOnly = true)
+    @Override
+    public List<StockHistoryResponseDTO> getOutHistory(Long beforeId, int size) {
+
+        int limit = Math.max(1, Math.min(size, 50));
+        long before = (beforeId == null) ? Long.MAX_VALUE : beforeId;
+
+        return toStockHistory(inventoryHistoryRepository
+                .findByChangeTypeAndHistoryIdLessThanOrderByHistoryIdDesc(
+                        InventoryChangeType.OUT, before, PageRequest.of(0, limit)));
+    }
+
+    // 부품 하나의 입출고 기록 전부 (최신순)
+    @Transactional(readOnly = true)
+    @Override
+    public List<StockHistoryResponseDTO> getModelHistory(Long modelId) {
+
+        return toStockHistory(inventoryHistoryRepository.findByModelIdOrderByHistoryIdDesc(modelId));
+    }
+
+    // 기록 Entity 목록 -> 화면용 DTO 목록 (부품 이름, 현재 재고, 복구 여부를 붙인다)
+    private List<StockHistoryResponseDTO> toStockHistory(List<InventoryHistoryEntity> histories) {
+
+        if (histories.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> modelIds = histories.stream()
+                .map(InventoryHistoryEntity::getModelId)
+                .distinct()
+                .toList();
+
+        Map<Long, ModelEntity> modelById = findModels(modelIds);
+
+        Map<Long, Integer> stockByModel = stockRepository.findByModelIdIn(modelIds).stream()
+                .collect(Collectors.toMap(StockEntity::getModelId, StockEntity::getQuantity));
+
+        // "판매 PC #5 조립"으로 나갔는데 "판매 PC #5 삭제로 재고 복구" 기록이 있으면 되돌아온 부품이다
+        List<String> restoreMemos = histories.stream()
+                .map(InventoryService::restoreMemoOf)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Set<String> restored = restoreMemos.isEmpty()
+                ? Set.of()
+                : inventoryHistoryRepository.findByMemoIn(restoreMemos).stream()
+                        .map(InventoryHistoryEntity::getMemo)
+                        .collect(Collectors.toSet());
+
+        return histories.stream()
+                .map(h -> {
+                    String restoreMemo = restoreMemoOf(h);
+                    return StockHistoryResponseDTO.of(
+                            h,
+                            modelById.get(h.getModelId()),
+                            stockByModel.getOrDefault(h.getModelId(), 0),
+                            restoreMemo != null && restored.contains(restoreMemo));
+                })
+                .toList();
+    }
+
+    // 조립 출고 기록이면 짝이 되는 복구 메모를 만들고, 아니면 null
+    private static String restoreMemoOf(InventoryHistoryEntity h) {
+        String memo = h.getMemo();
+        if (h.getChangeType() != InventoryChangeType.OUT || memo == null
+                || !memo.startsWith(PC_MEMO_PREFIX) || !memo.endsWith(PC_BUILD_SUFFIX)) {
+            return null;
+        }
+        return memo.substring(0, memo.length() - PC_BUILD_SUFFIX.length()) + PC_RESTORE_SUFFIX;
+    }
+
+    // 부품 번호들 -> { 번호: 부품 } (한 번에 조회)
+    private Map<Long, ModelEntity> findModels(List<Long> modelIds) {
+        return modelRepository.findAllById(modelIds).stream()
+                .collect(Collectors.toMap(ModelEntity::getModelId, m -> m));
     }
 
     // 입출고 기록 삭제 (관리자만)

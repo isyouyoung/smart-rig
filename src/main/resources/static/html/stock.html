@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>재고 관리</title>
+
+    <script src="/js/jquery-3.6.0.min.js"></script>
+
+    <link rel="stylesheet" href="/css/index.css">
+    <link rel="stylesheet" href="/css/cpu.css">
+    <link rel="stylesheet" href="/css/stock.css">
+</head>
+
+<body class="cpu-page">
+
+<main class="cpu-wrap">
+
+    <div class="cpu-header">
+        <button type="button" onclick="location.href='/index.html'">
+            ← 메인으로
+        </button>
+        <h1>SmartRig 재고 관리</h1>
+    </div>
+
+    <div class="stock-tabs">
+        <button type="button" class="stock-tab active" data-tab="NOW">현재 재고</button>
+        <button type="button" class="stock-tab" data-tab="OUT">나간 부품</button>
+    </div>
+
+    <!-- 현재 재고: 수량이 1개 이상인 부품만 -->
+    <section id="nowBox">
+        <div id="typeChips" class="stock-chips"></div>
+
+        <div class="stock-filter">
+            <input type="search" id="stockKeyword" placeholder="부품 이름 검색 (예: ddr4 8)" autocomplete="off">
+            <select id="stockSort" aria-label="정렬">
+                <option value="TYPE">종류순</option>
+                <option value="NEW">최근 입고순</option>
+                <option value="OLD">오래된 입고순</option>
+            </select>
+        </div>
+
+        <p id="stockSummary" class="stock-summary"></p>
+
+        <table class="stock-table">
+            <thead>
+            <tr>
+                <th>종류</th>
+                <th>부품 (누르면 입출고 기록)</th>
+                <th class="num">재고</th>
+                <th class="date">최근 입고일</th>
+            </tr>
+            </thead>
+            <tbody id="stockList"></tbody>
+        </table>
+    </section>
+
+    <!-- 나간 부품: 품절된 부품도 여기서는 계속 보인다 -->
+    <section id="outBox" style="display:none">
+        <table class="stock-table">
+            <thead>
+            <tr>
+                <th>종류</th>
+                <th>부품 (누르면 입출고 기록)</th>
+                <th class="num">나간 수량</th>
+                <th class="num">현재 재고</th>
+                <th class="date">나간 날</th>
+            </tr>
+            </thead>
+            <tbody id="outList"></tbody>
+        </table>
+        <button type="button" id="btnOutMore" class="stock-more" style="display:none">더보기</button>
+    </section>
+
+</main>
+
+<script src="/js/stock.js"></script>
+
+</body>
+</html>

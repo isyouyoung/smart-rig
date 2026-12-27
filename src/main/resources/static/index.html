@@ -31,10 +31,11 @@
         <!-- 손님도 쓸 수 있는 버튼 -->
         <button id="btnHome" type="button">메인 화면</button>
         <button id="btnBuy" type="button">매입가 계산</button>
+        <!-- 관리자 전용(admin-only): 처음엔 잠긴 상태(disabled + locked), 관리자 확인되면 index.js가 풀어준다 -->
+        <button id="btnStockIn" type="button" class="admin-only locked" disabled>매입 등록</button>
         <button id="btnSalePc" type="button">판매 목록</button>
-        <!-- 관리자 전용: 처음엔 잠긴 상태(disabled + locked), 관리자 확인되면 index.js가 풀어준다 -->
-        <button id="btnStockIn" type="button" class="admin-only locked" disabled>매입부품 등록</button>
         <button id="btnPrice" type="button" class="admin-only locked" disabled>시세 관리</button>
+        <button id="btnStock" type="button" class="admin-only locked" disabled>재고 관리</button>
         <button id="btnLedger" type="button" class="admin-only locked" disabled>자산 관리</button>
     </nav>
 

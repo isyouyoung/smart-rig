@@ -6,6 +6,8 @@ import com.smartrig.dto.InventoryHistoryDeleteRequestDTO;
 import com.smartrig.dto.InventoryInRequestDTO;
 import com.smartrig.dto.InventoryInResponseDTO;
 import com.smartrig.dto.RecentActivityResponseDTO;
+import com.smartrig.dto.StockHistoryResponseDTO;
+import com.smartrig.dto.StockStatusResponseDTO;
 import com.smartrig.service.IInventoryService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,7 +38,7 @@ public class InventoryController {
         return inventoryService.stockIn(dto);
     }
 
-    // POST /inventory/v1/stockInBulk : 매입부품 등록 (여러 부품 한 번에 입고, 관리자만)
+    // POST /inventory/v1/stockInBulk : 매입 등록 (여러 부품 한 번에 입고, 관리자만)
     @PostMapping("/stockInBulk")
     public InventoryBulkInResponseDTO stockInBulk(
             @Valid @RequestBody InventoryBulkInRequestDTO dto) {
@@ -52,6 +54,29 @@ public class InventoryController {
             @RequestParam(defaultValue = "15") int size) {
 
         return inventoryService.getRecentHistory(beforeId, size);
+    }
+
+    // GET /inventory/v1/stocks : 지금 재고가 1개 이상 있는 부품 + 최근 입고일 (재고 관리 화면)
+    @GetMapping("/stocks")
+    public List<StockStatusResponseDTO> getCurrentStocks() {
+
+        return inventoryService.getCurrentStocks();
+    }
+
+    // GET /inventory/v1/outHistory?beforeId=123&size=30 : 나간 부품 기록 (최신순, [더보기] 방식은 /recent와 같다)
+    @GetMapping("/outHistory")
+    public List<StockHistoryResponseDTO> getOutHistory(
+            @RequestParam(required = false) Long beforeId,
+            @RequestParam(defaultValue = "30") int size) {
+
+        return inventoryService.getOutHistory(beforeId, size);
+    }
+
+    // GET /inventory/v1/modelHistory?modelId=5 : 부품 하나의 입출고 기록 전부 (최신순)
+    @GetMapping("/modelHistory")
+    public List<StockHistoryResponseDTO> getModelHistory(@RequestParam Long modelId) {
+
+        return inventoryService.getModelHistory(modelId);
     }
 
     // POST /inventory/v1/deleteHistory : 입출고 기록 삭제 (관리자만, SecurityConfig의 anyRequest)
