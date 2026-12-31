@@ -78,6 +78,9 @@ let editParts = [];
 // 스펙 칸을 직접 고쳤으면 true -> 더 이상 자동으로 덮어쓰지 않는다
 let specsEdited = false;
 
+// 이름 칸을 직접 고쳤으면 true -> 더 이상 자동으로 덮어쓰지 않는다 (칸을 비우면 다시 자동)
+let nameEdited = false;
+
 // 페이지가 다 그려지면 실행
 $(function () {
     // 관리자인지 먼저 확인하고, 그 결과에 맞게 목록을 그린다
@@ -247,7 +250,23 @@ $(function () {
         saveDraft();
     });
 
-    $("#pcName, #pcStatus").on("input change", saveDraft);
+    // 이름: 직접 고치면 자동 작성을 멈추고, 버튼으로 다시 자동 작성
+    $("#pcName").on("input", function () {
+        nameEdited = $(this).val().trim() !== "";
+        saveDraft();
+    });
+    $("#btnAutoName").on("click", function () {
+        const name = buildName();
+        if (name === "") {
+            alert("CPU를 먼저 골라 주세요.");
+            return;
+        }
+        nameEdited = false;
+        $("#pcName").val(name);
+        saveDraft();
+    });
+
+    $("#pcStatus").on("input change", saveDraft);
     $("#pcPrice").on("input", function () {
         updatePriceDiff();
         saveDraft();
@@ -276,7 +295,7 @@ function checkAdmin(next) {
 function openCreateForm() {
     editingPcId = null;
     $("#pcFormTitle").text("PC 등록");
-    $("#partSection, #btnAutoSpecs").show();
+    $("#partSection, #btnAutoSpecs, #btnAutoName").show();
     $("#editPartNotice, #editPartInfo").hide();
     $("#pcForm").show();
 
@@ -303,6 +322,7 @@ function resetPcForm() {
     editPartsTotal = null;
     editParts = [];
     specsEdited = false;
+    nameEdited = false;
     // 늘린 램 줄은 없애고 기본 12줄로 되돌린다
     removeExtraRamRows();
     PART_TYPES.forEach(function (p) { picks[p.type] = { modelId: null, qty: 1 }; });
@@ -316,7 +336,7 @@ function resetPcForm() {
 function startEditPc(pc) {
     editingPcId = pc.pcId;
     $("#pcFormTitle").text("PC 수정");
-    $("#partSection, #btnAutoSpecs").hide();
+    $("#partSection, #btnAutoSpecs, #btnAutoName").hide();
     $("#editPartNotice").show();
     $("#pcDraftNotice").hide();
     $("#priceDiff").text("");
@@ -744,6 +764,30 @@ function recommendTotal() {
     return { total: total, missing: missing };
 }
 
+// 이름 자동 작성: "4세대 Celeron G1840 사무용 컴퓨터"
+// - 세대: MODEL.generation 값 (비어 있거나 숫자가 아니면 세대는 뺀다)
+// - 사무용/게임용: 판매글과 같은 기준(pcTier). 상급·중저사양은 둘 다 "게임용"
+// - CPU를 안 골랐으면 빈칸
+function buildName() {
+    const cpu = pickedOption("CPU");
+    if (!cpu) return "";
+
+    // pcTier는 판매글에서 쓰는 부품 모양을 받으니까 그 모양으로 바꿔서 넘긴다
+    const parts = selectedParts().map(function (s) {
+        return {
+            itemType: s.type,
+            modelName: s.option.modelName,
+            manufacturer: s.option.manufacturer,
+            generation: s.option.generation,
+            quantity: s.qty
+        };
+    });
+
+    const gen = /^\d{1,2}$/.test(cpu.generation || "") ? cpu.generation + "세대 " : "";
+    const use = pcTier(parts) === "office" ? "사무용" : "게임용";
+    return gen + cpu.modelName + " " + use + " 컴퓨터";
+}
+
 // 스펙 자동 작성: "Celeron G1840 / ECS H81H3-M4 / 외산 DDR3 4GB ... ×2 / ..."
 // 램이 여러 줄이면 한 칸으로 묶는다: "삼성 DDR4 8GB ... + 하이닉스 DDR4 8GB ... (램 총 16GB)"
 function buildSpecs() {
@@ -869,7 +913,7 @@ function updateCompat() {
     $("#compatHint").text(hint);
 }
 
-// 부품이 바뀔 때마다: 호환 목록, 합계, 스펙(직접 안 고쳤으면), 판매가 차이, 임시저장
+// 부품이 바뀔 때마다: 호환 목록, 합계, 이름·스펙(직접 안 고쳤으면), 판매가 차이, 임시저장
 function afterPartsChanged() {
     updateCompat();
     const r = recommendTotal();
@@ -881,6 +925,9 @@ function afterPartsChanged() {
     $("#ramOverNotice").text(ram > MAX_RAM_TOTAL
         ? "램이 " + ram + "개예요. 수량까지 합쳐서 최대 " + MAX_RAM_TOTAL + "개까지 넣을 수 있어요." : "");
 
+    if (!nameEdited) {
+        $("#pcName").val(buildName());
+    }
     if (!specsEdited) {
         $("#pcSpecs").val(buildSpecs());
     }
@@ -919,6 +966,7 @@ function saveDraft() {
         }
         localStorage.setItem(DRAFT_KEY, JSON.stringify({
             name: $("#pcName").val(),
+            nameEdited: nameEdited,
             picks: picks,
             specs: $("#pcSpecs").val(),
             specsEdited: specsEdited,
@@ -936,6 +984,8 @@ function restoreDraft() {
         if (!d) return;
 
         $("#pcName").val(d.name || "");
+        // 이 기능이 생기기 전 임시저장에는 nameEdited가 없다 -> 적어둔 이름이 있으면 직접 쓴 것으로 본다
+        nameEdited = (d.nameEdited === undefined) ? !!d.name : d.nameEdited;
         $("#pcPrice").val(d.price || "");
         $("#pcStatus").val(d.status || "SALE");
 
