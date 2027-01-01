@@ -204,6 +204,24 @@
     cursor: default;
 }
 
+/* 상태 바로 바꾸기 버튼: 판매글/수정/삭제 아랫줄 */
+.cpu-page .pc-status-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.cpu-page .pc-status-btn.pc-status-sold {
+    border-color: var(--pcb);
+    color: var(--pcb);
+    font-weight: 600;
+}
+
+.cpu-page .pc-status-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
 /* ===== PC 등록: 부품 고르기 ===== */
 .cpu-page .pc-part-section,
 .cpu-page .pc-draft,

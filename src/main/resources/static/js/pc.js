@@ -117,11 +117,15 @@ $(function () {
     $("#btnSavePc").on("click", savePc);
 
     // 수정 / 삭제 버튼 (표는 다시 그려지니까 위임 방식으로 연결)
-    $("#pcList").on("click", ".pc-edit-btn", function () {
+    // 판매글·상태 버튼도 모양 때문에 pc-edit-btn 클래스를 같이 쓰니까, 진짜 [수정] 버튼만 고른다
+    $("#pcList").on("click", ".pc-edit-btn:not(.pc-post-btn, .pc-status-btn)", function () {
         startEditPc($(this).data("pc"));
     });
     $("#pcList").on("click", ".pc-delete-btn", function () {
         deletePc($(this));
+    });
+    $("#pcList").on("click", ".pc-status-btn", function () {
+        quickChangeStatus($(this));
     });
     $("#pcList").on("click", ".pc-post-btn", function () {
         openSalePost($(this).data("pc"));
@@ -1148,6 +1152,14 @@ function loadPcList() {
 // 상태 -> 표에 보일 글자
 const PC_STATUS_TEXT = { SALE: "판매중", RESERVED: "예약중", SOLD_OUT: "판매완료" };
 
+// 목록에서 바로 바꿀 수 있는 상태 (지금 상태 -> 보여줄 버튼)
+// 판매완료는 일부러 비워 뒀다. 되돌리면 계좌에서 환불 출금이 되니까 [수정]에 들어가서만 바꾼다.
+const QUICK_STATUS = {
+    SALE: ["RESERVED", "SOLD_OUT"],
+    RESERVED: ["SALE", "SOLD_OUT"],
+    SOLD_OUT: []
+};
+
 // 받아온 목록으로 표 채우기
 function renderPcList(pcList) {
     const $tbody = $("#pcList");
@@ -1175,7 +1187,22 @@ function renderPcList(pcList) {
                 .data("pc", pc);
             const $postBtn = $('<button type="button" class="pc-edit-btn pc-post-btn">판매글</button>')
                 .data("pc", pc);
-            $row.append($("<td>").append($postBtn, " ", $editBtn, " ", $deleteBtn));
+            const $manage = $("<td>").append($postBtn, " ", $editBtn, " ", $deleteBtn);
+
+            // 아랫줄: 상태 바로 바꾸기 (판매완료는 버튼 없음 -> 되돌리려면 [수정]에서)
+            const nextList = QUICK_STATUS[pc.status] || [];
+            if (nextList.length > 0) {
+                const $statusRow = $('<div class="pc-status-row">');
+                nextList.forEach(function (next) {
+                    $statusRow.append($('<button type="button" class="pc-edit-btn pc-status-btn">')
+                        .addClass(next === "SOLD_OUT" ? "pc-status-sold" : "")
+                        .text(PC_STATUS_TEXT[next])
+                        .data("pc", pc)
+                        .data("next", next));
+                });
+                $manage.append($statusRow);
+            }
+            $row.append($manage);
         }
 
         if (pc.status === "SOLD_OUT") {
@@ -1185,6 +1212,61 @@ function renderPcList(pcList) {
         }
 
         $tbody.append($row);
+    });
+}
+
+// 목록에서 상태 바로 바꾸기 (관리자만)
+// 수정 API(PUT)를 그대로 쓴다. 이름·스펙·가격도 같이 보내야 해서, 누른 순간의 최신 값을 다시 받아서 보낸다.
+// (다른 창이나 폰에서 먼저 고쳤을 때 옛날 값으로 덮어쓰지 않게)
+// partPrices는 안 보낸다 -> 부품별 이번 판매가는 그대로 남는다.
+function quickChangeStatus($btn) {
+    const shown = $btn.data("pc");
+    const next = $btn.data("next");
+    const $buttons = $btn.closest("td").find("button").prop("disabled", true);
+    const unlock = function () { $buttons.prop("disabled", false); };
+
+    $.ajax({
+        url: "/api/v1/pcs",
+        type: "GET",
+        dataType: "JSON",
+        success: function (pcList) {
+            const pc = pcList.find(function (p) { return p.pcId === shown.pcId; });
+
+            // 그사이 삭제됐거나 상태가 바뀌었으면 멈추고 목록만 새로 그린다
+            if (!pc || pc.status !== shown.status) {
+                alert("그사이에 이 PC가 바뀌었어요. 목록을 새로 불러올게요.");
+                renderPcList(pcList);
+                return;
+            }
+
+            // 판매완료는 계좌에 입금되니까 한 번 더 묻는다 (예약중 <-> 판매중은 바로 바뀜)
+            if (next === "SOLD_OUT" && !confirm("[" + pc.name + "]\n판매완료로 바꿀까요?\n\n"
+                + "계좌에 " + pc.price.toLocaleString("ko-KR") + "원이 입금으로 기록돼요.\n"
+                + "되돌리려면 [수정]에서 바꿔야 해요.")) {
+                unlock();
+                return;
+            }
+
+            $.ajax({
+                url: "/api/v1/pcs/" + pc.pcId,
+                type: "PUT",
+                contentType: "application/json",
+                data: JSON.stringify({ name: pc.name, specs: pc.specs, price: pc.price, status: next }),
+                success: function () {
+                    // 이 PC를 수정 폼에 열어둔 상태면 폼의 상태도 맞춘다 (나중에 저장할 때 옛 상태로 안 돌아가게)
+                    if (editingPcId === pc.pcId) $("#pcStatus").val(next);
+                    loadPcList();
+                },
+                error: function (xhr) {
+                    unlock();
+                    handleAdminError(xhr, "상태 변경에 실패했습니다.");
+                }
+            });
+        },
+        error: function (xhr) {
+            unlock();
+            handleAdminError(xhr, "상태 변경에 실패했습니다.");
+        }
     });
 }
 
