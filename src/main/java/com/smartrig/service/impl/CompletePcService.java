@@ -47,13 +47,14 @@ public class CompletePcService implements ICompletePcService {
     private final ILedgerService ledgerService;   // 판매완료/환불/가격 수정 -> 계좌 장부 자동 기록
 
     @Override
-    public List<CompletePcResponseDTO> getPcList(boolean includeSoldOut) {
+    public List<CompletePcResponseDTO> getPcList(boolean forAdmin) {
         // 새로 등록한 PC가 위로 (pcId 큰 순)
         return completePcRepository.findAll(Sort.by(Sort.Direction.DESC, "pcId"))
                 .stream()
                 // 손님에게는 판매완료 기록을 안 보여준다 (관리자만 봄)
-                .filter(pc -> includeSoldOut || pc.getStatus() != PcStatus.SOLD_OUT)
-                .map(CompletePcResponseDTO::from)
+                .filter(pc -> forAdmin || pc.getStatus() != PcStatus.SOLD_OUT)
+                // 메모도 관리자에게만 보낸다 (손님은 from -> 메모가 null)
+                .map(pc -> forAdmin ? CompletePcResponseDTO.forAdmin(pc) : CompletePcResponseDTO.from(pc))
                 .toList();
     }
 
@@ -167,6 +168,20 @@ public class CompletePcService implements ICompletePcService {
 
         // 변경 감지(Dirty Checking)로 트랜잭션이 끝날 때 UPDATE가 자동 실행된다.
         return CompletePcResponseDTO.from(entity);
+    }
+
+    // 메모 저장. 이름·가격·상태와 따로 저장해서, 상태를 바꾸거나 PC를 수정해도 메모는 그대로 남는다
+    @Transactional
+    @Override
+    public void updateMemo(Long pcId, String memo) {
+
+        if (!completePcRepository.existsById(pcId)) {
+            throw new NoSuchElementException("PC가 존재하지 않습니다. ID: " + pcId);
+        }
+
+        // 빈칸만 적었으면 "메모 없음"(null)으로 저장
+        String text = (memo == null || memo.isBlank()) ? null : memo.trim();
+        completePcRepository.updateMemo(pcId, text);
     }
 
     // 삭제

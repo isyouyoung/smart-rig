@@ -29,6 +29,11 @@ public class CompletePcEntity extends BaseEntity {
     @Column(name = "status", nullable = false, length = 20)
     private PcStatus status;
 
+    // 관리자만 보는 메모 (거래 약속, A/S 약속 등). 없으면 null
+    // 저장은 CompletePcRepository.updateMemo()로 한다 -> 여기에 변경 메서드를 두지 않은 이유도 거기 적어 둠
+    @Column(name = "memo", length = 500)
+    private String memo;
+
     public CompletePcEntity(String name, String specs, Integer price) {
         this.name = name;
         this.specs = specs;

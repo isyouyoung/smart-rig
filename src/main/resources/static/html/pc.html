@@ -176,6 +176,22 @@
     </div>
 </div>
 
+<!-- 메모 창 (관리자만): 거래 약속, A/S 약속 등 -->
+<div id="memoModal" class="pc-modal" style="display:none">
+    <div class="pc-modal-box pc-sold-box" role="dialog" aria-labelledby="memoModalTitle">
+        <h3 id="memoModalTitle">메모</h3>
+        <p id="memoPcName" class="pc-sold-name"></p>
+
+        <label class="pc-modal-label" for="memoText">관리자만 볼 수 있어요. 비우고 저장하면 지워져요.</label>
+        <textarea id="memoText" rows="4" maxlength="500" placeholder="예: 당근 ○○님, 토요일 7시 역 앞 / A/S 한 달"></textarea>
+
+        <div class="pc-modal-actions">
+            <button type="button" id="btnSaveMemo" class="pc-modal-primary">저장</button>
+            <button type="button" id="btnCancelMemo" class="pc-modal-secondary">취소</button>
+        </div>
+    </div>
+</div>
+
 <script src="/js/pc.js"></script>
 
 </body>

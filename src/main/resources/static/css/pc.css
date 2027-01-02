@@ -255,6 +255,45 @@
     color: #fff;
 }
 
+/* 이름 아래 메모 (관리자만) */
+.cpu-page .pc-memo-btn {
+    display: block;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border: none;
+    border-left: 3px solid var(--copper);
+    border-radius: 0 6px 6px 0;
+    background: #f6f7f4;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 400;
+    text-align: left;
+    /* 줄바꿈 그대로 보여주고, 긴 글자는 칸 안에서 꺾는다 */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+/* 메모가 없을 때: 흐린 [+ 메모] */
+.cpu-page .pc-memo-btn.pc-memo-empty {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--sub);
+    font-size: 0.8rem;
+}
+
+.cpu-page .pc-memo-btn:hover {
+    text-decoration: underline;
+}
+
+.cpu-page .pc-memo-btn:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
 /* 상태 칸 아래: 등록한 지 며칠 (2주 넘으면 구리색) */
 .cpu-page .pc-days {
     margin-top: 4px;

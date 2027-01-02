@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import com.smartrig.dto.CompletePcUpdateRequestDTO;
+import com.smartrig.dto.PcMemoRequestDTO;
 import com.smartrig.dto.PcPartOptionDTO;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -32,7 +33,7 @@ public class CompletePcController {
     // 판매 PC 목록 (누구나 볼 수 있음: SecurityConfig에서 GET /api/v1/pcs 만 permitAll)
     //
     // 로그인 안 한 손님이면 authentication이 null로 들어온다.
-    // 관리자(ROLE_ADMIN)일 때만 판매완료 기록까지 보내고, 손님에게는 판매중·예약중만 보낸다.
+    // 관리자(ROLE_ADMIN)일 때만 판매완료 기록과 메모까지 보내고, 손님에게는 판매중·예약중만(메모 없이) 보낸다.
     // (화면에서 숨기는 게 아니라 서버에서 아예 안 보내야 주소를 직접 쳐도 안 보인다)
     @GetMapping
     public ResponseEntity<List<CompletePcResponseDTO>> getPcList(Authentication authentication) {
@@ -59,6 +60,17 @@ public class CompletePcController {
             @Valid @RequestBody CompletePcUpdateRequestDTO dto) {
 
         return ResponseEntity.ok(completePcService.updatePc(pcId, dto));
+    }
+
+    // 메모만 저장 (관리자만: /api/v1/pcs/** 는 SecurityConfig에서 ADMIN만)
+    // 돌려줄 내용이 없으니 204 No Content
+    @PutMapping("/{pcId}/memo")
+    public ResponseEntity<Void> updateMemo(
+            @PathVariable Long pcId,
+            @Valid @RequestBody PcMemoRequestDTO dto) {
+
+        completePcService.updateMemo(pcId, dto.memo());
+        return ResponseEntity.noContent().build();
     }
 
     // PC 등록 화면에서 고를 부품 목록 (관리자만: /api/v1/pcs/** 는 SecurityConfig에서 ADMIN만)

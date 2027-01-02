@@ -133,6 +133,14 @@ $(function () {
         renderPcList(allPcs);
     });
 
+    // 메모: 이름 아래 메모(또는 [+ 메모])를 누르면 창이 뜬다
+    // 바깥을 눌러도 안 닫힌다 (길게 적다가 실수로 날리지 않게)
+    $("#pcList").on("click", ".pc-memo-btn", function () {
+        openMemoModal($(this).data("pc"));
+    });
+    $("#btnSaveMemo").on("click", saveMemo);
+    $("#btnCancelMemo").on("click", closeMemoModal);
+
     $("#pcList").on("click", ".pc-status-btn", function () {
         quickChangeStatus($(this));
     });
@@ -159,6 +167,7 @@ $(function () {
     $(document).on("keydown", function (event) {
         if (event.key === "Escape" && $("#postModal").is(":visible")) closeSalePost();
         if (event.key === "Escape" && $("#soldModal").is(":visible")) closeSoldModal();
+        if (event.key === "Escape" && $("#memoModal").is(":visible")) closeMemoModal();
     });
 
     // 판매완료 창: 금액 입력, 확인(Enter), 취소, 바깥 누르면 닫기
@@ -1301,7 +1310,16 @@ function renderPcList(pcList) {
     shown.forEach(function (pc) {
         const $row = $("<tr>");
 
-        $row.append($("<td>").text(pc.name));
+        const $name = $("<td>").text(pc.name);
+        // 이름 아래: 메모 (관리자만. 손님에게는 서버가 메모를 아예 안 보낸다). 누르면 메모 창
+        if (isAdmin) {
+            $name.append($('<button type="button" class="pc-memo-btn">')
+                .toggleClass("pc-memo-empty", !pc.memo)
+                .attr("title", pc.memo ? "눌러서 메모 고치기" : "관리자만 보는 메모")
+                .text(pc.memo || "+ 메모")
+                .data("pc", pc));
+        }
+        $row.append($name);
         $row.append($("<td>").text(pc.specs));
         $row.append($("<td>").text(pc.price.toLocaleString("ko-KR") + "원"));
         const $status = $("<td>").text(PC_STATUS_TEXT[pc.status] || pc.status);
@@ -1468,6 +1486,46 @@ function confirmSold() {
     }
     $btn.prop("disabled", true);   // 두 번 눌리지 않게
     putPcStatus(soldPc, "SOLD_OUT", value, function () { $btn.prop("disabled", false); });
+}
+
+// ===== 메모 (관리자만) =====
+
+let memoPc = null;   // 메모 창에 띄운 PC
+
+function openMemoModal(pc) {
+    memoPc = pc;
+    $("#memoPcName").text(pc.name);
+    $("#memoText").val(pc.memo || "");
+    $("#memoModal").css("display", "flex");
+    $("#memoText").focus();
+}
+
+function closeMemoModal() {
+    memoPc = null;
+    $("#memoModal").hide();
+}
+
+// 메모만 따로 저장한다 (이름·가격·상태는 안 건드림). 비우고 저장하면 메모가 지워진다
+function saveMemo() {
+    if (!memoPc) return;
+    const $btn = $("#btnSaveMemo").prop("disabled", true);
+
+    $.ajax({
+        url: "/api/v1/pcs/" + memoPc.pcId + "/memo",
+        type: "PUT",
+        contentType: "application/json",
+        data: JSON.stringify({ memo: $("#memoText").val() }),
+        success: function () {
+            closeMemoModal();
+            loadPcList();
+        },
+        error: function (xhr) {
+            handleAdminError(xhr, "메모를 저장하지 못했습니다.");
+        },
+        complete: function () {
+            $btn.prop("disabled", false);
+        }
+    });
 }
 
 // ===== 등록한 지 며칠 =====
