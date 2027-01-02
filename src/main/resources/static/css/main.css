@@ -120,6 +120,58 @@
     font-size: 1.1rem;
 }
 
+/* 재고 부족 알림: 부족한 종류가 있을 때만 나오는 한 줄 */
+.main-page .low-stock {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 18px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--copper);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.main-page .low-stock-title {
+    color: var(--copper);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.main-page .low-stock-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.main-page .low-stock-item {
+    padding: 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink);
+    font-size: 0.88rem;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.main-page .low-stock-item:hover {
+    border-color: var(--pcb);
+}
+
+.main-page .low-stock-item:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
+}
+
+/* 하나도 없는 종류는 빨간색 */
+.main-page .low-stock-item.low-stock-none {
+    border-color: #c0392b;
+    color: #c0392b;
+    font-weight: 600;
+}
+
 /* 재고 빠른 조회 */
 .main-page .lookup h2 {
     margin-top: 28px;

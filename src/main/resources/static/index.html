@@ -39,6 +39,12 @@
         <button id="btnLedger" type="button" class="admin-only locked" disabled>자산 관리</button>
     </nav>
 
+    <!-- 재고 부족 알림 (관리자만): 부족한 종류가 있을 때만 index.js가 채워서 보여준다 -->
+    <section id="lowStock" class="low-stock" style="display:none" aria-label="재고 부족 알림">
+        <span class="low-stock-title">재고 부족</span>
+        <div id="lowStockList" class="low-stock-list"></div>
+    </section>
+
     <!-- 재고 빠른 조회: 부품 이름으로 검색 (관리자만) -->
     <section class="lookup">
         <h2>재고 빠른 조회</h2>

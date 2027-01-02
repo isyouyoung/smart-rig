@@ -526,6 +526,46 @@ const PART_TYPE_LABEL = {
 // 결과는 최대 이만큼만 그린다 (너무 많으면 화면이 길어지니까)
 const STOCK_SEARCH_LIMIT = 30;
 
+// ===== 재고 부족 알림 =====
+// 부품 하나하나가 아니라 "종류별 합계"로 본다. (삼성 SSD가 없어도 다른 SSD가 있으면 PC는 만들 수 있으니까)
+// PC 만들 때마다 꼭 들어가는 것만 넣었다. CPU·메인보드·그래픽카드는 들어오는 대로 쓰는 거라 뺐다.
+//   min        : 합계가 이 숫자 "이하"면 알림  <- 기준을 바꾸고 싶으면 이 숫자만 고치면 된다
+//   generation : 램 규격 (고철 램은 generation이 '고철'이라 자동으로 빠진다)
+const LOW_STOCK_RULES = [
+    { label: "SSD",     itemType: "SSD",   min: 2, page: "/html/ssd.html" },
+    { label: "파워",    itemType: "POWER", min: 2, page: "/html/power.html" },
+    { label: "케이스",  itemType: "CASE",  min: 2, page: "/html/case.html" },
+    { label: "DDR3 램", itemType: "RAM", generation: "DDR3", min: 4, page: "/html/ram.html" },
+    { label: "DDR4 램", itemType: "RAM", generation: "DDR4", min: 4, page: "/html/ram.html" }
+];
+
+// 종류별로 재고를 더해서 기준 이하인 것만 보여준다. 부족한 게 없으면 칸 자체를 숨긴다
+function renderLowStock(list) {
+
+    const $list = $("#lowStockList").empty();
+
+    LOW_STOCK_RULES.forEach(function (rule) {
+
+        const total = list.filter(function (p) {
+            return p.itemType === rule.itemType
+                && (!rule.generation || p.generation === rule.generation);
+        }).reduce(function (sum, p) { return sum + (p.stock || 0); }, 0);
+
+        if (total > rule.min) {
+            return;
+        }
+
+        $list.append($("<a>")
+            .attr("href", rule.page)
+            .attr("title", "합계 " + rule.min + "개 이하면 알림")
+            .addClass("low-stock-item")
+            .toggleClass("low-stock-none", total === 0)
+            .text(rule.label + (total === 0 ? " 없음" : " " + total + "개 남음")));
+    });
+
+    $("#lowStock").toggle($list.children().length > 0);
+}
+
 // 모든 부품 + 재고 (처음 한 번만 서버에서 받아두고, 검색은 브라우저에서 바로 한다)
 let allParts = [];
 
@@ -551,6 +591,8 @@ function loadAllParts() {
                         .filter(Boolean).join(" ").toLowerCase()
                 };
             });
+            renderLowStock(list);   // 같은 목록으로 재고 부족 알림도 같이 그린다
+
             $("#stockSearchInfo").text("부품 " + allParts.length + "개 · 이름 일부만 입력해도 돼요");
 
             // 불러오는 동안 이미 입력했으면 바로 검색
