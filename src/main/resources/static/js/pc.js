@@ -117,8 +117,11 @@ $(function () {
     $("#btnSavePc").on("click", savePc);
 
     // 수정 / 삭제 버튼 (표는 다시 그려지니까 위임 방식으로 연결)
-    // 판매글·상태 버튼도 모양 때문에 pc-edit-btn 클래스를 같이 쓰니까, 진짜 [수정] 버튼만 고른다
-    $("#pcList").on("click", ".pc-edit-btn:not(.pc-post-btn, .pc-status-btn)", function () {
+    // pc-edit-btn은 버튼 모양용 클래스라 여러 버튼이 같이 쓴다 -> 동작은 버튼마다 따로 있는 클래스로 연결
+    $("#pcList").on("click", ".pc-copy-btn", function () {
+        copyPc($(this));
+    });
+    $("#pcList").on("click", ".pc-modify-btn", function () {
         startEditPc($(this).data("pc"));
     });
     $("#pcList").on("click", ".pc-delete-btn", function () {
@@ -327,6 +330,82 @@ function openCreateForm() {
         afterPartsChanged();
         $("#pcName").focus();
     });
+}
+
+// ===== PC 복사해서 등록 =====
+// 이 PC의 부품 구성을 등록 폼에 그대로 채운다. 저장은 안 하고, 바꿀 부품만 고쳐서 직접 [저장]을 누른다.
+// - 이름·스펙은 부품을 보고 자동으로 다시 쓴다
+// - 판매가는 비워 둔다 (시세가 바뀌었을 수 있으니까. 추천 판매가를 보고 정한다)
+function copyPc($btn) {
+    const pc = $btn.data("pc");
+
+    // 등록하다 만 내용이 있으면 덮어써도 되는지 먼저 묻는다
+    let hasDraft = false;
+    try { hasDraft = localStorage.getItem(DRAFT_KEY) !== null; } catch (e) { /* 무시 */ }
+    if (hasDraft && !confirm("등록하다 만 내용이 있어요.\n지우고 [" + pc.name + "] 구성을 불러올까요?")) return;
+
+    $btn.prop("disabled", true);
+    $.ajax({
+        url: "/api/v1/pcs/" + pc.pcId + "/parts",
+        type: "GET",
+        dataType: "JSON",
+        success: function (parts) {
+            if (parts.length === 0) {
+                alert("부품 구성 없이 등록된 PC라 복사할 수 없어요.");
+                return;
+            }
+            optionsLoaded = false;   // 재고를 지금 값으로 다시 받는다
+            loadPartOptions(function () {
+                clearDraft();
+                resetPcForm();
+                $("#pcFormTitle").text("PC 등록 (복사)");
+                $("#partSection, #btnAutoSpecs, #btnAutoName").show();
+                $("#editPartNotice, #editPartInfo").hide();
+                $("#pcForm").show();
+                fillCopiedParts(pc, parts);
+                $("#pcForm")[0].scrollIntoView({ block: "start" });
+            });
+        },
+        error: function (xhr) {
+            handleAdminError(xhr, "부품 구성을 불러오지 못했습니다.");
+        },
+        complete: function () {
+            $btn.prop("disabled", false);
+        }
+    });
+}
+
+// 복사한 부품을 줄마다 채우고, 재고가 모자라거나 못 찾은 부품을 안내한다
+function fillCopiedParts(pc, parts) {
+    const lacking = [];
+    const skipped = [];
+
+    parts.forEach(function (p) {
+        // 부품 이름은 DB에서 겹칠 수 없어서(UNIQUE) 이름으로 찾으면 정확하다
+        const o = (optionsByType[p.itemType] || []).find(function (x) { return x.modelName === p.modelName; });
+
+        let $tr = $('#partRows tr[data-key="' + p.itemType + '"]');
+        // 램이 여러 종류면 두 번째부터는 줄을 늘려서 넣는다
+        if (o && $tr.length && picks[p.itemType].modelId) {
+            $tr = (p.itemType === "RAM") ? addRamRow() : null;
+        }
+        if (!o || !$tr || !$tr.length) {
+            skipped.push(p.modelName);
+            return;
+        }
+
+        picks[$tr.data("key")] = { modelId: o.modelId, qty: p.quantity };
+        $tr.find(".pc-part-input").val(o.modelName);
+        $tr.find(".pc-part-qty").val(p.quantity);
+        if (o.stock < p.quantity) lacking.push(o.modelName + " (재고 " + o.stock + "개, 필요 " + p.quantity + "개)");
+    });
+
+    refreshAllRows();
+    afterPartsChanged();   // 이름·스펙·추천 판매가·임시저장까지 한 번에
+
+    $("#pcDraftNotice").text("[" + pc.name + "] 구성을 불러왔어요. 바꿀 부품만 고치고 판매가를 적어 주세요."
+        + (lacking.length > 0 ? " 재고가 모자라서 바꿔야 해요: " + lacking.join(", ") + "." : "")
+        + (skipped.length > 0 ? " 못 불러온 부품: " + skipped.join(", ") + "." : "")).show();
 }
 
 // 입력 칸 비우고 접기 (등록 모드로 복귀)
@@ -1237,13 +1316,15 @@ function renderPcList(pcList) {
 
         // 관리 칸: 관리자만 수정/삭제 버튼 (PC 정보를 버튼에 담아둔다)
         if (isAdmin) {
-            const $editBtn = $('<button type="button" class="pc-edit-btn">수정</button>')
+            const $editBtn = $('<button type="button" class="pc-edit-btn pc-modify-btn">수정</button>')
                 .data("pc", pc);
             const $deleteBtn = $('<button type="button" class="pc-delete-btn">삭제</button>')
                 .data("pc", pc);
             const $postBtn = $('<button type="button" class="pc-edit-btn pc-post-btn">판매글</button>')
                 .data("pc", pc);
-            const $manage = $("<td>").append($postBtn, " ", $editBtn, " ", $deleteBtn);
+            const $copyBtn = $('<button type="button" class="pc-edit-btn pc-copy-btn" title="이 구성으로 새 PC 등록하기">복사</button>')
+                .data("pc", pc);
+            const $manage = $("<td>").append($postBtn, " ", $editBtn, " ", $copyBtn, " ", $deleteBtn);
 
             // 아랫줄: 상태 바로 바꾸기 (판매완료는 버튼 없음 -> 되돌리려면 [수정]에서)
             const nextList = QUICK_STATUS[pc.status] || [];
