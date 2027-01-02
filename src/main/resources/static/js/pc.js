@@ -1330,6 +1330,11 @@ function renderPcList(pcList) {
                 .toggleClass("pc-days-old", days >= OLD_PC_DAYS)
                 .text(days <= 0 ? "오늘 등록" : "등록 " + days + "일 지남"));
         }
+        // 판매완료면 판매일 ("2027-01-02T.." -> "2027.01.02 판매")
+        if (pc.status === "SOLD_OUT" && pc.soldDt) {
+            $status.append($('<div class="pc-days">')
+                .text(pc.soldDt.substring(0, 10).replace(/-/g, ".") + " 판매"));
+        }
         $row.append($status);
 
         // 관리 칸: 관리자만 수정/삭제 버튼 (PC 정보를 버튼에 담아둔다)

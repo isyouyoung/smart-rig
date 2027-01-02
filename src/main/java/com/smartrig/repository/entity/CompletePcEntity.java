@@ -5,6 +5,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Entity
 @Table(name = "COMPLETE_PC")
@@ -30,9 +32,13 @@ public class CompletePcEntity extends BaseEntity {
     private PcStatus status;
 
     // 관리자만 보는 메모 (거래 약속, A/S 약속 등). 없으면 null
-    // 저장은 CompletePcRepository.updateMemo()로 한다 -> 여기에 변경 메서드를 두지 않은 이유도 거기 적어 둠
     @Column(name = "memo", length = 500)
     private String memo;
+
+    // 판매완료로 바꾼 시각. 아직 안 팔렸으면 null
+    // (수정일 upd_dt는 이름·가격·메모만 고쳐도 바뀌어서 판매일로 쓸 수 없다)
+    @Column(name = "sold_dt")
+    private LocalDateTime soldDt;
 
     public CompletePcEntity(String name, String specs, Integer price) {
         this.name = name;
@@ -47,8 +53,21 @@ public class CompletePcEntity extends BaseEntity {
         this.price = price;
     }
 
+    // 상태 바꾸기. 판매일도 여기서 같이 맞춘다 (상태와 판매일이 어긋나지 않게 한곳에서만 바꾼다)
+    //   안 팔림 -> 판매완료 : 지금 시각을 판매일로
+    //   판매완료 -> 판매완료 : 판매일 그대로 (팔고 나서 가격·이름만 고친 경우)
+    //   판매완료 -> 판매중/예약중 : 판매일 지움 (환불, 판매 취소)
     public void changeStatus(PcStatus status) {
+        if (status != PcStatus.SOLD_OUT) {
+            this.soldDt = null;
+        } else if (this.status != PcStatus.SOLD_OUT) {
+            this.soldDt = LocalDateTime.now();
+        }
         this.status = status;
+    }
+
+    public void changeMemo(String memo) {
+        this.memo = memo;
     }
 
 }

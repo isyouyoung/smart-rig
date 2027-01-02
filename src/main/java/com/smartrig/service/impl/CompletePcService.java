@@ -175,13 +175,13 @@ public class CompletePcService implements ICompletePcService {
     @Override
     public void updateMemo(Long pcId, String memo) {
 
-        if (!completePcRepository.existsById(pcId)) {
-            throw new NoSuchElementException("PC가 존재하지 않습니다. ID: " + pcId);
-        }
+        CompletePcEntity entity = completePcRepository.findById(pcId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("PC가 존재하지 않습니다. ID: " + pcId)
+                );
 
-        // 빈칸만 적었으면 "메모 없음"(null)으로 저장
-        String text = (memo == null || memo.isBlank()) ? null : memo.trim();
-        completePcRepository.updateMemo(pcId, text);
+        // 빈칸만 적었으면 "메모 없음"(null)으로 저장. 변경 감지로 트랜잭션이 끝날 때 UPDATE
+        entity.changeMemo((memo == null || memo.isBlank()) ? null : memo.trim());
     }
 
     // 삭제

@@ -15,7 +15,8 @@ public class CompletePcResponseDTO {
     private final Integer price;
     private final PcStatus status;
     private final LocalDateTime regDt;   // 등록일
-    private final LocalDateTime updDt;   // 마지막 수정일 (판매완료로 바꾼 날짜도 여기 찍힌다)
+    private final LocalDateTime updDt;   // 마지막 수정일
+    private final LocalDateTime soldDt;  // 판매일 (안 팔렸으면 null)
 
     private final String memo;           // 관리자 메모. 손님에게 보낼 때는 항상 null
 
@@ -27,6 +28,7 @@ public class CompletePcResponseDTO {
         this.status = entity.getStatus();
         this.regDt = entity.getRegDt();
         this.updDt = entity.getUpdDt();
+        this.soldDt = entity.getSoldDt();
         this.memo = memo;
     }
 

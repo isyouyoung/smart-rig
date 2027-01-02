@@ -422,12 +422,12 @@ function loadPcStatusList() {
 }
 
 // 상태 하나의 PC 목록 그리기
-// 판매완료: 판매완료로 바꾼 날(upd_dt) 최신순 / 판매중·예약중: 등록일(reg_dt) 최신순
+// 판매완료: 판매일(sold_dt) 최신순 / 판매중·예약중: 등록일(reg_dt) 최신순
 function renderPcTab(pcList, status) {
 
     const $ul = $("#recentHistory").empty();
     const isSold = status === "SOLD_OUT";
-    const dateOf = function (pc) { return (isSold ? pc.updDt : pc.regDt) || ""; };
+    const dateOf = function (pc) { return (isSold ? pc.soldDt : pc.regDt) || ""; };
 
     const list = pcList
         .filter(function (pc) { return pc.status === status; })
@@ -468,7 +468,7 @@ function makePcStatusLine(pc, isSold) {
     $row.append($('<span class="recent-qty">').text(pc.price.toLocaleString("ko-KR") + "원"));
     $row.append(
         $('<span class="recent-time">')
-            .text((isSold ? "판매 " : "등록 ") + formatDateTime(isSold ? pc.updDt : pc.regDt))
+            .text((isSold ? "판매 " : "등록 ") + formatDateTime(isSold ? pc.soldDt : pc.regDt))
     );
 
     return $("<li>").append($('<div class="recent-line">').append($row));
