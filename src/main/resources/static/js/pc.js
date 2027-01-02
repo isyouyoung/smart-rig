@@ -149,6 +149,17 @@ $(function () {
     });
     $(document).on("keydown", function (event) {
         if (event.key === "Escape" && $("#postModal").is(":visible")) closeSalePost();
+        if (event.key === "Escape" && $("#soldModal").is(":visible")) closeSoldModal();
+    });
+
+    // 판매완료 창: 금액 입력, 확인(Enter), 취소, 바깥 누르면 닫기
+    $("#soldPrice").on("input", updateSoldNotice).on("keydown", function (event) {
+        if (event.key === "Enter") confirmSold();
+    });
+    $("#btnConfirmSold").on("click", confirmSold);
+    $("#btnCancelSold").on("click", closeSoldModal);
+    $("#soldModal").on("click", function (event) {
+        if (event.target === this) closeSoldModal();
     });
 
     // 부품 줄: 이름 고르기, 수량, 지우기, 판매 시세 바로 입력
@@ -1177,7 +1188,15 @@ function renderPcList(pcList) {
         $row.append($("<td>").text(pc.name));
         $row.append($("<td>").text(pc.specs));
         $row.append($("<td>").text(pc.price.toLocaleString("ko-KR") + "원"));
-        $row.append($("<td>").text(PC_STATUS_TEXT[pc.status] || pc.status));
+        const $status = $("<td>").text(PC_STATUS_TEXT[pc.status] || pc.status);
+        // 등록한 지 며칠 (관리자만, 아직 안 팔린 PC만)
+        const days = (isAdmin && pc.status !== "SOLD_OUT") ? daysSince(pc.regDt) : null;
+        if (days !== null) {
+            $status.append($('<div class="pc-days">')
+                .toggleClass("pc-days-old", days >= OLD_PC_DAYS)
+                .text(days <= 0 ? "오늘 등록" : "등록 " + days + "일 지남"));
+        }
+        $row.append($status);
 
         // 관리 칸: 관리자만 수정/삭제 버튼 (PC 정보를 버튼에 담아둔다)
         if (isAdmin) {
@@ -1216,9 +1235,8 @@ function renderPcList(pcList) {
 }
 
 // 목록에서 상태 바로 바꾸기 (관리자만)
-// 수정 API(PUT)를 그대로 쓴다. 이름·스펙·가격도 같이 보내야 해서, 누른 순간의 최신 값을 다시 받아서 보낸다.
+// 이름·스펙·가격도 같이 보내야 해서, 누른 순간의 최신 값을 다시 받아서 보낸다.
 // (다른 창이나 폰에서 먼저 고쳤을 때 옛날 값으로 덮어쓰지 않게)
-// partPrices는 안 보낸다 -> 부품별 이번 판매가는 그대로 남는다.
 function quickChangeStatus($btn) {
     const shown = $btn.data("pc");
     const next = $btn.data("next");
@@ -1239,35 +1257,112 @@ function quickChangeStatus($btn) {
                 return;
             }
 
-            // 판매완료는 계좌에 입금되니까 한 번 더 묻는다 (예약중 <-> 판매중은 바로 바뀜)
-            if (next === "SOLD_OUT" && !confirm("[" + pc.name + "]\n판매완료로 바꿀까요?\n\n"
-                + "계좌에 " + pc.price.toLocaleString("ko-KR") + "원이 입금으로 기록돼요.\n"
-                + "되돌리려면 [수정]에서 바꿔야 해요.")) {
+            // 판매완료는 실제 받은 금액을 확인하는 창을 먼저 띄운다 (예약중 <-> 판매중은 바로 바뀜)
+            if (next === "SOLD_OUT") {
                 unlock();
+                openSoldModal(pc);
                 return;
             }
-
-            $.ajax({
-                url: "/api/v1/pcs/" + pc.pcId,
-                type: "PUT",
-                contentType: "application/json",
-                data: JSON.stringify({ name: pc.name, specs: pc.specs, price: pc.price, status: next }),
-                success: function () {
-                    // 이 PC를 수정 폼에 열어둔 상태면 폼의 상태도 맞춘다 (나중에 저장할 때 옛 상태로 안 돌아가게)
-                    if (editingPcId === pc.pcId) $("#pcStatus").val(next);
-                    loadPcList();
-                },
-                error: function (xhr) {
-                    unlock();
-                    handleAdminError(xhr, "상태 변경에 실패했습니다.");
-                }
-            });
+            putPcStatus(pc, next, pc.price, unlock);
         },
         error: function (xhr) {
             unlock();
             handleAdminError(xhr, "상태 변경에 실패했습니다.");
         }
     });
+}
+
+// 상태(와 가격)만 바꿔서 저장. 수정 API(PUT)를 그대로 쓴다.
+// partPrices는 안 보낸다 -> 부품별 이번 판매가는 그대로 남는다.
+function putPcStatus(pc, next, price, onFail) {
+    $.ajax({
+        url: "/api/v1/pcs/" + pc.pcId,
+        type: "PUT",
+        contentType: "application/json",
+        data: JSON.stringify({ name: pc.name, specs: pc.specs, price: price, status: next }),
+        success: function () {
+            // 이 PC를 수정 폼에 열어둔 상태면 폼도 맞춘다 (나중에 저장할 때 옛 값으로 안 돌아가게)
+            if (editingPcId === pc.pcId) {
+                $("#pcStatus").val(next);
+                if (price !== pc.price) $("#pcPrice").val(price);
+                updatePriceDiff();
+            }
+            closeSoldModal();
+            loadPcList();
+        },
+        error: function (xhr) {
+            onFail();
+            handleAdminError(xhr, "상태 변경에 실패했습니다.");
+        }
+    });
+}
+
+// ===== 판매완료 창: 실제 받은 금액 =====
+// 깎아줬으면 여기서 금액을 고친다. 이 금액이 PC 판매가로 저장되고, 서버가 같은 금액을 계좌에 입금으로 기록한다.
+
+let soldPc = null;   // 판매완료 창에 띄운 PC
+
+function openSoldModal(pc) {
+    soldPc = pc;
+    $("#soldPcName").text(pc.name);
+    $("#soldPrice").val(pc.price.toLocaleString("ko-KR"));
+    $("#btnConfirmSold").prop("disabled", false);
+    updateSoldNotice();
+    $("#soldModal").css("display", "flex");
+    $("#soldPrice").focus().select();
+}
+
+function closeSoldModal() {
+    soldPc = null;
+    $("#soldModal").hide();
+}
+
+// 받은 금액 칸 읽기: "65000", "65,000", "-5000"(판매가에서 5천원 깎음). 잘못 적었으면 null
+function readSoldPrice() {
+    const text = $("#soldPrice").val().replace(/[,\s원]/g, "");
+    let value = null;
+    if (/^\d+$/.test(text)) value = Number(text);
+    else if (/^[+-]\d+$/.test(text)) value = soldPc.price + Number(text);
+    return (value !== null && value >= 0 && value <= 2000000000) ? value : null;
+}
+
+function updateSoldNotice() {
+    const value = readSoldPrice();
+    let text;
+    if (value === null) {
+        text = "금액(예: 65000)이나 -5000처럼 적어 주세요.";
+    } else {
+        const diff = value - soldPc.price;
+        text = "계좌에 " + value.toLocaleString("ko-KR") + "원이 입금으로 기록돼요."
+            + (diff === 0 ? "" : " (판매가 " + soldPc.price.toLocaleString("ko-KR") + "원에서 "
+                + Math.abs(diff).toLocaleString("ko-KR") + "원 " + (diff < 0 ? "깎음)" : "더 받음)"));
+    }
+    $("#soldNotice").text(text).toggleClass("pc-sold-bad", value === null);
+}
+
+function confirmSold() {
+    const $btn = $("#btnConfirmSold");
+    if (!soldPc || $btn.prop("disabled")) return;
+    const value = readSoldPrice();
+    if (value === null) {
+        $("#soldPrice").focus();
+        return;
+    }
+    $btn.prop("disabled", true);   // 두 번 눌리지 않게
+    putPcStatus(soldPc, "SOLD_OUT", value, function () { $btn.prop("disabled", false); });
+}
+
+// ===== 등록한 지 며칠 =====
+
+const OLD_PC_DAYS = 14;   // 이 날짜만큼 지나면 색을 바꿔서 눈에 띄게
+
+// 등록일부터 며칠 지났는지 (시간은 빼고 날짜만 비교, 오늘 등록 = 0). 등록일이 없으면 null
+function daysSince(regDt) {
+    if (!regDt) return null;
+    const d = regDt.substring(0, 10).split("-").map(Number);
+    const now = new Date();
+    return Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+        - Date.UTC(d[0], d[1] - 1, d[2])) / 86400000);
 }
 
 // PC 삭제 (관리자만). 되돌릴 수 없으니 한 번 더 묻는다.

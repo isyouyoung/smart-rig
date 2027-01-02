@@ -222,6 +222,40 @@
     cursor: default;
 }
 
+/* 상태 칸 아래: 등록한 지 며칠 (2주 넘으면 구리색) */
+.cpu-page .pc-days {
+    margin-top: 4px;
+    color: var(--sub);
+    font-size: 0.8rem;
+    font-weight: 400;
+}
+
+.cpu-page .pc-days.pc-days-old {
+    color: #b4631b;
+    font-weight: 600;
+}
+
+/* 판매완료 창 */
+.pc-modal-box.pc-sold-box {
+    width: min(420px, 100%);
+}
+
+.pc-sold-name {
+    margin: 0;
+    font-weight: 600;
+    word-break: keep-all;
+}
+
+.pc-sold-notice {
+    margin: 8px 0 0;
+    color: var(--sub);
+    font-size: 0.88rem;
+}
+
+.pc-sold-notice.pc-sold-bad {
+    color: #c0392b;
+}
+
 /* ===== PC 등록: 부품 고르기 ===== */
 .cpu-page .pc-part-section,
 .cpu-page .pc-draft,

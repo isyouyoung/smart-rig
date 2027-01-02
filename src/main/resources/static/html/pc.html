@@ -156,6 +156,23 @@
     </div>
 </div>
 
+<!-- 판매완료 창 (관리자 [판매완료] 버튼): 실제 받은 금액을 확인하고 저장 -->
+<div id="soldModal" class="pc-modal" style="display:none">
+    <div class="pc-modal-box pc-sold-box" role="dialog" aria-labelledby="soldModalTitle">
+        <h3 id="soldModalTitle">판매완료</h3>
+        <p id="soldPcName" class="pc-sold-name"></p>
+
+        <label class="pc-modal-label" for="soldPrice">실제 받은 금액 (깎아줬으면 고쳐 주세요. -5000처럼 적어도 돼요)</label>
+        <input type="text" id="soldPrice" inputmode="text" autocomplete="off">
+        <p id="soldNotice" class="pc-sold-notice"></p>
+
+        <div class="pc-modal-actions">
+            <button type="button" id="btnConfirmSold" class="pc-modal-primary">판매완료</button>
+            <button type="button" id="btnCancelSold" class="pc-modal-secondary">취소</button>
+        </div>
+    </div>
+</div>
+
 <script src="/js/pc.js"></script>
 
 </body>
