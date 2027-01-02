@@ -222,6 +222,39 @@
     cursor: default;
 }
 
+/* 상태별로 골라 보기 버튼 (재고 관리 화면 버튼과 같은 모양) */
+.cpu-page .pc-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 24px;
+}
+
+.cpu-page .pc-filter + #pcTable {
+    margin-top: 12px;
+}
+
+.cpu-page .pc-filter-btn {
+    padding: 4px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.cpu-page .pc-filter-btn:hover {
+    border-color: var(--pcb);
+}
+
+.cpu-page .pc-filter-btn.active {
+    border-color: var(--pcb);
+    background: var(--pcb);
+    color: #fff;
+}
+
 /* 상태 칸 아래: 등록한 지 며칠 (2주 넘으면 구리색) */
 .cpu-page .pc-days {
     margin-top: 4px;

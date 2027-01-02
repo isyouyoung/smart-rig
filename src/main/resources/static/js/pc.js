@@ -124,6 +124,12 @@ $(function () {
     $("#pcList").on("click", ".pc-delete-btn", function () {
         deletePc($(this));
     });
+    // 상태별로 골라 보기
+    $("#pcFilter").on("click", ".pc-filter-btn", function () {
+        pcFilter = $(this).data("filter");
+        renderPcList(allPcs);
+    });
+
     $("#pcList").on("click", ".pc-status-btn", function () {
         quickChangeStatus($(this));
     });
@@ -1124,6 +1130,8 @@ function savePc() {
             if (!isEdit) {
                 clearDraft();
                 optionsLoaded = false;   // 재고가 바뀌었으니 다음에 열 때 새로 불러온다
+                // 다른 상태만 보고 있었으면 전체로 돌린다 (방금 등록한 PC가 안 보이면 헷갈리니까)
+                if (pcFilter !== body.status) pcFilter = "ALL";
             }
             resetPcForm();
             loadPcList();   // 표 새로고침
@@ -1171,18 +1179,47 @@ const QUICK_STATUS = {
     SOLD_OUT: []
 };
 
-// 받아온 목록으로 표 채우기
+// ===== 상태별로 골라 보기 =====
+// 서버에서 받은 전체 목록은 allPcs에 두고, 화면에서만 거른다 (버튼을 눌러도 서버에 다시 안 물어봄)
+let allPcs = [];
+let pcFilter = "ALL";   // "ALL" 또는 PcStatus 값(SALE, RESERVED, SOLD_OUT)
+
+// 표 위 버튼 그리기: 전체 5 / 판매중 3 / 예약중 1 / 판매완료 1
+// 판매완료는 손님에게 목록 자체가 안 오니까 버튼도 관리자에게만 보여준다
+function renderPcFilter() {
+    const $box = $("#pcFilter").empty();
+    const filters = ["ALL", "SALE", "RESERVED"].concat(isAdmin ? ["SOLD_OUT"] : []);
+
+    filters.forEach(function (f) {
+        const count = (f === "ALL") ? allPcs.length
+            : allPcs.filter(function (pc) { return pc.status === f; }).length;
+        $box.append($('<button type="button" class="pc-filter-btn">')
+            .toggleClass("active", f === pcFilter)
+            .attr("aria-pressed", f === pcFilter)
+            .text((f === "ALL" ? "전체" : PC_STATUS_TEXT[f]) + " " + count)
+            .data("filter", f));
+    });
+}
+
+// 받아온 목록으로 버튼(개수)과 표 채우기
 function renderPcList(pcList) {
+    allPcs = pcList;
+    renderPcFilter();
+
+    const shown = (pcFilter === "ALL") ? allPcs
+        : allPcs.filter(function (pc) { return pc.status === pcFilter; });
+
     const $tbody = $("#pcList");
     $tbody.empty();   // 기존 줄 비우기
 
-    if (pcList.length === 0) {
+    if (shown.length === 0) {
         // 관리자는 관리 칸까지 5칸, 손님은 4칸
-        $tbody.append('<tr><td colspan="' + (isAdmin ? 5 : 4) + '">등록된 PC가 없습니다.</td></tr>');
+        const text = (pcFilter === "ALL") ? "등록된 PC가 없습니다." : PC_STATUS_TEXT[pcFilter] + "인 PC가 없습니다.";
+        $tbody.append($("<tr>").append($("<td>").attr("colspan", isAdmin ? 5 : 4).text(text)));
         return;
     }
 
-    pcList.forEach(function (pc) {
+    shown.forEach(function (pc) {
         const $row = $("<tr>");
 
         $row.append($("<td>").text(pc.name));
